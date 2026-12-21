@@ -8,6 +8,7 @@ import { CHUNK_SIZE } from '../world/terrain';
 import { chunkOf } from '../world/world';
 import { drawLair } from './bossArt';
 import { INK, PAPER, paintChunk } from './chunkArt';
+import { loadArt, onArtLoaded } from './artAssets';
 import type { Fx } from './fx';
 import { drawBolt, drawEnemy, drawPlayer, drawProp, drawTrap } from './sprites';
 import { drawStation, drawStationReach, drawTownGround } from './townArt';
@@ -78,6 +79,8 @@ export class Renderer {
     if (!c) throw new Error('Canvas 2D is not available');
     this.c = c;
     this.hatch = hatchPattern(c);
+    loadArt();
+    onArtLoaded(() => this.chunks.clear());
     this.resize();
   }
 

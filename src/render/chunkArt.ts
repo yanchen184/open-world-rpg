@@ -1,4 +1,5 @@
 import { CHUNK_SIZE, classify, elevation, heat, type Biome } from '../world/terrain';
+import { art } from './artAssets';
 
 /** World units per sample when painting a chunk. */
 const SAMPLE = 4;
@@ -26,6 +27,54 @@ function colour(b: Biome, band: number): readonly [number, number, number] {
 }
 
 const BIOMES: readonly Biome[] = ['water', 'meadow', 'dunes', 'frost'];
+/** World size of one repeat of a painted ground texture. */
+const GROUND_TILE = 256;
+/** How much of the painted texture covers the elevation colours underneath. */
+const GROUND_COVER = 0.82;
+
+/**
+ * Lays each biome's painted texture (src/art/ground-<biome>.webp) over its area.
+ * The biome map is upscaled with smoothing, so borders between textures are soft.
+ */
+function paintTextures(c: CanvasRenderingContext2D, kinds: Uint8Array, cx: number, cy: number): void {
+  const layer = document.createElement('canvas');
+  layer.width = CHUNK_SIZE;
+  layer.height = CHUNK_SIZE;
+  const lc = layer.getContext('2d');
+  const mask = document.createElement('canvas');
+  mask.width = N;
+  mask.height = N;
+  const mc = mask.getContext('2d');
+  if (!lc || !mc) return;
+  const maskData = mc.createImageData(N, N);
+  BIOMES.forEach((biome, kind) => {
+    const img = art(`ground-${biome}`);
+    if (!img) return;
+    let any = false;
+    for (let j = 0; j < N; j++) {
+      for (let i = 0; i < N; i++) {
+        const on = kinds[j * (N + 1) + i] === kind;
+        maskData.data[(j * N + i) * 4 + 3] = on ? 255 : 0;
+        any ||= on;
+      }
+    }
+    if (!any) return;
+    mc.putImageData(maskData, 0, 0);
+    lc.globalCompositeOperation = 'copy';
+    lc.imageSmoothingEnabled = true;
+    lc.drawImage(mask, 0, 0, CHUNK_SIZE, CHUNK_SIZE);
+    lc.globalCompositeOperation = 'source-in';
+    // Tiles are placed on the world grid so neighbouring chunks line up.
+    const ox = -((cx * CHUNK_SIZE) % GROUND_TILE + GROUND_TILE) % GROUND_TILE;
+    const oy = -((cy * CHUNK_SIZE) % GROUND_TILE + GROUND_TILE) % GROUND_TILE;
+    for (let y = oy; y < CHUNK_SIZE; y += GROUND_TILE) {
+      for (let x = ox; x < CHUNK_SIZE; x += GROUND_TILE) lc.drawImage(img, x, y, GROUND_TILE, GROUND_TILE);
+    }
+    c.globalAlpha = GROUND_COVER;
+    c.drawImage(layer, 0, 0);
+    c.globalAlpha = 1;
+  });
+}
 /** RGB per [biome index * 10 + band]. */
 const PALETTE = BIOMES.flatMap((b) => Array.from({ length: 10 }, (_, band) => colour(b, band)));
 
@@ -73,6 +122,7 @@ export function paintChunk(cx: number, cy: number, seed: number): HTMLCanvasElem
     c.imageSmoothingEnabled = false;
     c.drawImage(small, 0, 0, CHUNK_SIZE, CHUNK_SIZE);
   }
+  paintTextures(c, kinds, cx, cy);
   // Contour dots where the elevation band changes; coast drawn heavier.
   for (let j = 0; j < N; j++) {
     for (let i = 0; i < N; i++) {

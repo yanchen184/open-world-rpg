@@ -2,6 +2,8 @@ import { HEROES, type HeroId, type SwingDef } from '../game/defs';
 import { currentSwing } from '../game/player';
 import type { Player } from '../game/state';
 import { INK } from './chunkArt';
+import { art } from './artAssets';
+import { drawPaintedHero } from './paintedArt';
 
 const TAU = Math.PI * 2;
 const SKIN = '#f2cfa5';
@@ -235,7 +237,9 @@ export function drawHero(c: CanvasRenderingContext2D, p: Player, time: number): 
   const recoil = s && s.kind === 'shot' && p.modeTime > s.activeAt ? Math.max(0, 4 - (p.modeTime - s.activeAt) * 30) : 0;
   // Weapon behind the body when pointing up the screen.
   const behind = Math.sin(aim) < -0.25;
-  if (behind && pose !== 'down') drawWeapon(c, p.hero, handX, handY, aim, recoil);
+  // A painted sheet carries its own weapon and shield.
+  const painted = art(`hero-${p.hero}`) !== null;
+  if (!painted && behind && pose !== 'down') drawWeapon(c, p.hero, handX, handY, aim, recoil);
 
   c.save();
   c.translate(p.x, feetY);
@@ -255,16 +259,18 @@ export function drawHero(c: CanvasRenderingContext2D, p: Player, time: number): 
     const lean = s.kind === 'arc' ? 0.12 : -0.08;
     c.rotate(flip * lean * Math.min(1, p.modeTime / Math.max(0.01, s.activeAt)));
   }
-  c.scale(flip, 1);
-  drawBody(c, p, pose, time);
+  if (!painted || !drawPaintedHero(c, p, pose, time)) {
+    c.scale(flip, 1);
+    drawBody(c, p, pose, time);
+  }
   c.restore();
 
-  if (p.hero === 'dada' && pose !== 'down') {
+  if (!painted && p.hero === 'dada' && pose !== 'down') {
     const raised = pose === 'idle' || pose === 'walk';
     const sa = p.facing - flip * 0.5;
     drawShield(c, p.x + Math.cos(sa) * 9, feetY - 13 + Math.sin(sa) * 5, raised);
   }
-  if (!behind && pose !== 'down') drawWeapon(c, p.hero, handX, handY, aim, recoil);
+  if (!painted && !behind && pose !== 'down') drawWeapon(c, p.hero, handX, handY, aim, recoil);
 
   if (pose === 'dodge') {
     ink(c, 1.5);
