@@ -9,6 +9,8 @@ import { drawLair } from './bossArt';
 import { INK, PAPER, paintChunk } from './chunkArt';
 import type { Fx } from './fx';
 import { drawBolt, drawEnemy, drawPlayer, drawProp, drawTrap } from './sprites';
+import { drawStation, drawStationReach, drawTownGround } from './townArt';
+import { stationNear, TOWN_RADIUS } from '../game/town';
 
 /** Radius of the stone ring drawn around each boss lair. */
 const LAIR_RING = 170;
@@ -121,6 +123,13 @@ export class Renderer {
       const boss = bossOfBiome(l.biome);
       drawLair(c, l.x, l.y, LAIR_RING, boss !== undefined && game.defeatedBosses.has(boss));
     }
+    const town = game.town;
+    const townVisible = !(town.x + TOWN_RADIUS < view.x0 || town.x - TOWN_RADIUS > view.x1 || town.y + TOWN_RADIUS < view.y0 || town.y - TOWN_RADIUS > view.y1);
+    if (townVisible) {
+      drawTownGround(c, town);
+      const near = p.mode === 'dead' ? null : stationNear(town, p.x, p.y);
+      for (const s of town.stations) drawStationReach(c, s, s === near);
+    }
     this.drawTelegraphs(game.enemies);
     for (const t of game.traps) drawTrap(c, t, time);
 
@@ -132,6 +141,7 @@ export class Renderer {
     const drawables: { y: number; draw: () => void }[] = [];
     for (const pr of props) if (pr.kind !== 'campfire') drawables.push({ y: pr.y, draw: () => drawProp(c, pr, false, time) });
     for (const e of game.enemies) drawables.push({ y: e.y, draw: () => drawEnemy(c, e, p, time) });
+    if (townVisible) for (const s of town.stations) drawables.push({ y: s.y, draw: () => drawStation(c, s, time) });
     drawables.push({ y: p.y, draw: () => drawPlayer(c, p, time) });
     drawables.sort((a, b) => a.y - b.y);
     for (const d of drawables) d.draw();

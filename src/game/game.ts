@@ -12,6 +12,7 @@ import { stepBolts, stepTraps } from './projectiles';
 import { createPlayer, currentSwing, updatePlayer } from './player';
 import { inArc } from './shapes';
 import { Spawner } from './spawner';
+import { inTown, STATION_REACH, townFor, type Town } from './town';
 import type { Bolt, Enemy, GameEvent, Input, Player, Stats, Trap } from './state';
 
 export interface GameOptions {
@@ -60,6 +61,7 @@ export class Game {
   bag: ItemId[] = [];
   readonly defeatedBosses = new Set<BossKind>();
   readonly lairs: readonly Lair[];
+  readonly town: Town;
 
   constructor(readonly seed: number, hero: HeroId, readonly options: GameOptions = { spawn: true }) {
     this.world = new World(seed);
@@ -68,6 +70,7 @@ export class Game {
     this.spawner = new Spawner(seed, this.origin.x, this.origin.y);
     this.biome = this.world.biome(this.origin.x, this.origin.y);
     this.lairs = lairsFor(seed);
+    this.town = townFor(seed);
     if (options.spawn) this.spawner.update(this.world, this.player.x, this.player.y, 0);
   }
 
@@ -83,6 +86,10 @@ export class Game {
   }
 
   /** Events produced since the last call. */
+  emit(ev: GameEvent): void {
+    this.events.push(ev);
+  }
+
   drainEvents(): GameEvent[] {
     const out = this.events;
     this.events = [];
@@ -113,6 +120,7 @@ export class Game {
     const beforeX = p.x;
     const beforeY = p.y;
 
+    p.safe = p.mode !== 'dead' && inTown(this.town, p.x, p.y);
     const signals = updatePlayer(p, input, dt, this.world, this.autoAim());
     if (signals.dodged) this.events.push({ type: 'dodge' });
     if (signals.swingStarted) {
@@ -133,6 +141,7 @@ export class Game {
     this.separateEnemies(dt);
     this.updateLife(dt);
     this.checkCampfires();
+    this.drinkSpring();
     this.stats.distance += Math.hypot(p.x - beforeX, p.y - beforeY);
 
     const biome = this.world.biome(p.x, p.y);
@@ -365,7 +374,7 @@ export class Game {
   /** Damage from a monster at (fromX, fromY). A shield facing it soaks most of the hit. */
   private hurtPlayer(raw: number, fromX: number, fromY: number): void {
     const p = this.player;
-    if (p.mode === 'dead') return;
+    if (p.mode === 'dead' || p.safe) return;
     const guard = HEROES[p.hero].guard;
     const facingIt = Math.abs(angleDiff(Math.atan2(fromY - p.y, fromX - p.x), p.facing)) <= (guard?.arc ?? 0) / 2;
     const blocked = guard !== null && p.mode === 'free' && facingIt;
@@ -420,6 +429,19 @@ export class Game {
     if (p.sinceHurt >= REGEN_DELAY && p.hp < p.maxHp) {
       p.hp = Math.min(p.maxHp, p.hp + p.maxHp * REGEN_RATE * dt);
     }
+  }
+
+  /** The town spring heals fully and becomes the respawn point. */
+  private drinkSpring(): void {
+    const p = this.player;
+    const spring = this.town.stations.find((s) => s.kind === 'spring');
+    if (!spring || p.mode === 'dead' || Math.hypot(spring.x - p.x, spring.y - p.y) > STATION_REACH) return;
+    p.respawnX = spring.x;
+    p.respawnY = spring.y + STATION_REACH * 0.6;
+    if (p.hp >= p.maxHp) return;
+    const amount = p.maxHp - p.hp;
+    p.hp = p.maxHp;
+    this.events.push({ type: 'heal', x: p.x, y: p.y, amount, source: 'spring' });
   }
 
   private checkCampfires(): void {

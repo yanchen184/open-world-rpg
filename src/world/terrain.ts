@@ -64,8 +64,17 @@ const PROP_BY_BIOME: Readonly<Record<Exclude<Biome, 'water'>, readonly [PropKind
   frost: [['pine', 0.14, 10], ['rock', 0.05, 10]],
 };
 
-/** Props for one chunk, deterministic from the seed. One slot per 48×48 area, jittered. */
+/** Props are kept out of this radius around the spawn point so the town has room. */
+export const TOWN_CLEAR = 240;
+
+/** Props for one chunk, deterministic from the seed, with the town square left open. */
 export function chunkProps(cx: number, cy: number, seed: number): Prop[] {
+  const town = findSpawn(seed);
+  return wildProps(cx, cy, seed).filter((p) => Math.hypot(p.x - town.x, p.y - town.y) > TOWN_CLEAR + p.r);
+}
+
+/** One prop slot per 48×48 area, jittered. */
+function wildProps(cx: number, cy: number, seed: number): Prop[] {
   const props: Prop[] = [];
   const per = CHUNK_SIZE / PROP_GRID;
   for (let gy = 0; gy < per; gy++) {
@@ -102,7 +111,7 @@ function propsClear(x: number, y: number, seed: number): boolean {
   const ccy = Math.floor(y / CHUNK_SIZE);
   for (let cy = ccy - 1; cy <= ccy + 1; cy++) {
     for (let cx = ccx - 1; cx <= ccx + 1; cx++) {
-      for (const p of chunkProps(cx, cy, seed)) {
+      for (const p of wildProps(cx, cy, seed)) {
         if (p.r > 0 && Math.hypot(p.x - x, p.y - y) < SPAWN_CLEAR + p.r) return false;
       }
     }
@@ -110,8 +119,18 @@ function propsClear(x: number, y: number, seed: number): boolean {
   return true;
 }
 
+const spawnCache = new Map<number, { x: number; y: number }>();
+
 /** Nearest open land point to (0, 0) searched on a spiral: not in water, not boxed in by props. */
 export function findSpawn(seed: number): { x: number; y: number } {
+  const hit = spawnCache.get(seed);
+  if (hit) return hit;
+  const found = searchSpawn(seed);
+  spawnCache.set(seed, found);
+  return found;
+}
+
+function searchSpawn(seed: number): { x: number; y: number } {
   for (let ring = 0; ring < 200; ring++) {
     const steps = Math.max(1, ring * 8);
     for (let i = 0; i < steps; i++) {

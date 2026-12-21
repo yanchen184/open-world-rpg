@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../src/game/game';
 import { DEATH_XP_KEEP, HP_PER_LEVEL, RESPAWN_DELAY, xpToNext } from '../src/game/defs';
 import { NO_INPUT } from '../src/game/state';
+import { arena } from './balanceBot';
 
 describe('progression', () => {
   it('levels up, raises max hp and heals', () => {
@@ -15,13 +16,13 @@ describe('progression', () => {
   });
 
   it('dies, keeps part of the xp, and respawns at full hp', () => {
-    const g = new Game(5, 'baobo');
+    const g = new Game(5, 'baobo', { spawn: false });
+    const spot = arena(5, g.world);
+    g.player.x = spot.x;
+    g.player.y = spot.y;
     g.gainXp(10);
     g.player.hp = 1;
-    const foe = g.enemies.find((e) => e.mode !== 'dead');
-    expect(foe).toBeDefined();
-    foe!.x = g.player.x + 50;
-    foe!.y = g.player.y;
+    g.addEnemy('shellcrab', 1, spot.x + 50, spot.y);
     const seen: string[] = [];
     for (let t = 0; t < 20 && !seen.includes('respawn'); t += 1 / 60) {
       g.step(NO_INPUT, 1 / 60);

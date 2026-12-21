@@ -14,6 +14,8 @@ import { Lobby, type LobbyUser } from './lobby/lobby';
 import { Fx } from './render/fx';
 import { Renderer } from './render/renderer';
 import { BIOME_NAME } from './world/terrain';
+import { saveLocal, snapshot } from './game/save';
+import { TownUi } from './townUi';
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -55,6 +57,19 @@ let renderer = new Renderer(canvas, game.seed);
 renderer.snapCamera(game.player.x, game.player.y);
 let running = false;
 let paused = false;
+
+const townUi = new TownUi({
+  game: () => game,
+  setPaused: (value) => setPaused(value, false),
+  save: saveAtStone,
+  banner: (text, sec) => hud.banner(text, sec),
+});
+
+function saveAtStone(): void {
+  const ok = saveLocal(snapshot(game, Date.now()));
+  hud.banner(ok ? '已存檔' : '存檔失敗・瀏覽器不允許儲存', ok ? 1.6 : 3);
+  sound.play({ type: 'campfire', first: false });
+}
 
 /** Numeric text is used as-is so a seed can be shared exactly; any other text is hashed. */
 function seedFromText(text: string): number {
@@ -124,13 +139,16 @@ async function startGame(): Promise<void> {
   setPaused(false);
   hud.show(true);
   touchEl.hidden = !input.touchMode;
+  townUi.show(true);
   hud.banner(notice || BIOME_NAME[game.biome], notice ? 4 : 2.2);
 }
 
-function setPaused(value: boolean): void {
+/** `overlay` false pauses behind another panel (the shop) without the pause sheet. */
+function setPaused(value: boolean, overlay = true): void {
   if (!running) return;
+  if (!value && overlay && townUi.shopOpen) return;
   paused = value;
-  pauseEl.hidden = !value;
+  pauseEl.hidden = !(value && overlay);
   input.reset();
   if (value) {
     const s = game.stats;
@@ -155,6 +173,7 @@ function quitToTitle(): void {
   pauseEl.hidden = true;
   hud.show(false);
   touchEl.hidden = true;
+  townUi.show(false);
   titleEl.hidden = false;
   heroSelect.start();
 }
@@ -215,11 +234,12 @@ function frame(now: number): void {
     });
     const sample = autopilot ? autopilotInput(game, perf.frames) : manual;
     game.step(sample, dt);
-    for (const ev of game.drainEvents()) handle(ev);
     fx.update(dt);
     hud.update(game, displayName, dt);
+    townUi.update();
     updateStick();
   }
+  if (running) for (const ev of game.drainEvents()) handle(ev);
   renderer.draw(game, fx, running && !paused ? dt : 0, game.time);
   requestAnimationFrame(frame);
 }
@@ -245,11 +265,11 @@ function bindUi(): void {
       showLobbyState();
     });
   });
-  $('btn-pause').addEventListener('click', () => setPaused(!paused));
+  $('btn-pause').addEventListener('click', () => { if (!townUi.shopOpen) setPaused(!paused); });
   $('btn-resume').addEventListener('click', () => setPaused(false));
   $('btn-quit').addEventListener('click', quitToTitle);
   muteBtn.addEventListener('click', () => { sound.unlock(); setMuted(!sound.muted); });
-  input.onPause = () => setPaused(!paused);
+  input.onPause = () => { if (!townUi.shopOpen) setPaused(!paused); };
   input.onTouchMode = () => {
     document.body.classList.add('touch');
     touchEl.hidden = !running;
@@ -261,7 +281,7 @@ function bindUi(): void {
   window.addEventListener('resize', () => renderer.resize());
   window.addEventListener('pointerdown', () => sound.unlock(), { once: true });
   window.addEventListener('keydown', () => sound.unlock(), { once: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && running) setPaused(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && running && !townUi.shopOpen) setPaused(true); });
   let stored = false;
   try { stored = localStorage.getItem(MUTE_KEY) === '1'; } catch { /* storage may be blocked */ }
   setMuted(stored);
@@ -316,6 +336,10 @@ window.__rpg = {
   get equipment() { return { ...game.equipment }; },
   get bag() { return [...game.bag]; },
   get defeated() { return [...game.defeatedBosses]; },
+  get town() { return { x: game.town.x, y: game.town.y, stations: game.town.stations.map((s) => ({ ...s })) }; },
+  get safe() { return game.player.safe; },
+  get station() { return townUi.station?.kind ?? null; },
+  get shopOpen() { return townUi.shopOpen; },
   get lairs() { return game.lairs.map((l) => ({ ...l, boss: bossOfBiome(l.biome) ?? null })); },
   get boss() {
     const e = game.activeBoss;
@@ -327,6 +351,7 @@ window.__rpg = {
       teleport(x: number, y: number) { game.player.x = x; game.player.y = y; },
       setLevel(level: number) { game.player.level = Math.max(1, Math.floor(level)); game.refreshMaxHp(); game.player.hp = game.player.maxHp; },
       setAutopilot(on: boolean) { autopilot = on; },
+      addGold(amount: number) { game.gold += Math.max(0, Math.floor(amount)); },
     };
   },
 };

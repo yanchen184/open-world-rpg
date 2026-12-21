@@ -47,6 +47,8 @@ export interface Player {
   deadTime: number;
   respawnX: number;
   respawnY: number;
+  /** Inside the town: monsters neither chase nor hurt the hero. */
+  safe: boolean;
   /** Walk cycle phase, advances with distance so the step rhythm matches speed. */
   stride: number;
   /** Walked this tick (for the walk pose). */
@@ -146,7 +148,9 @@ export type GameEvent =
   | { readonly type: 'bossnear'; readonly kind: BossKind }
   | { readonly type: 'bossphase'; readonly kind: BossKind; readonly x: number; readonly y: number }
   | { readonly type: 'bossdown'; readonly kind: BossKind; readonly x: number; readonly y: number; readonly gold: number; readonly item: ItemId | null }
-  | { readonly type: 'bossreset'; readonly kind: BossKind };
+  | { readonly type: 'bossreset'; readonly kind: BossKind }
+  | { readonly type: 'heal'; readonly x: number; readonly y: number; readonly amount: number; readonly source: 'spring' | 'potion' }
+  | { readonly type: 'trade'; readonly gold: number };
 
 export interface Stats {
   kills: number;
