@@ -20,11 +20,14 @@ await page.evaluate(() => {
   const r = window.__rpg;
   const t = r.town;
   const l = [...r.lairs].sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
-  r.debug.setLevel(30);
+  r.debug.setLevel(6);
   r.debug.teleport(l.x - 200, l.y + 40);
 });
 await page.waitForFunction(() => window.__rpg.boss !== null, null, { timeout: 20000 });
-await page.waitForTimeout(1500);
+await page.waitForTimeout(700);
+// The store art shows the world only: the DOM HUD, hints and buttons are hidden.
+await page.addStyleTag({ content: 'body > *:not(#game) { visibility: hidden !important; }' });
+await page.waitForTimeout(100);
 await page.screenshot({ path: path.join(outDir, '02-boss.png') });
 console.log(path.join(outDir, '02-boss.png'));
 await browser.close();

@@ -28,7 +28,7 @@ GAMES = {
     },
     "boundless-atlas": {
         "title": "Boundless Atlas", "font": "georgiab.ttf", "shot": "02-boss",
-        "crop": {"1920x1080": (0, 0, 1920, 1080), "800x1200": (600, 0, 720, 1080), "800x800": (420, 0, 1080, 1080)},
+        "crop": {"1920x1080": (128, 0, 1664, 936), "800x1200": (790, 0, 624, 936), "800x800": (620, 0, 936, 936)},
     },
     "j7-reborn": {
         "title": "J7 Reborn", "font": "cambriab.ttf", "shot": "04-battle",
