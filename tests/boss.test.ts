@@ -72,6 +72,18 @@ describe('boss mechanics', () => {
     expect(e.extra.length).toBeGreaterThan(0);
   });
 
+  it('picks another attack when terrain stops it from closing in', () => {
+    for (let moves = 0; moves < 6; moves++) {
+      const { g, e } = arena('mossback', 250);
+      const walled = Object.create(g.world, { move: { value: (x: number, y: number) => ({ x, y }) } });
+      e.mode = 'chase';
+      e.cooldown = 0;
+      e.moves = moves;
+      for (let t = 0; t < 3 && e.mode === 'chase'; t += DT) updateEnemy(e, g.player, DT, walled, []);
+      expect(e.mode, `starting at move ${moves}`).toBe('windup');
+    }
+  });
+
   it('cannot be stunned', () => {
     const { e } = arena('redclaw');
     expect(stunEnemy(e, 1)).toBe(false);

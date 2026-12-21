@@ -103,9 +103,9 @@ export const HEROES: Readonly<Record<HeroId, HeroDef>> = {
     body: '#6b3f8f',
     accent: '#7fe0d0',
     combo: [
-      swing({ name: '連弩', kind: 'shot', damage: 8, reach: 300, arc: 0, duration: 0.36, activeAt: 0.08, lunge: -6, knockback: 20, hitstop: 0.04, shake: 1.5 }),
-      swing({ name: '連弩', kind: 'shot', damage: 8, reach: 300, arc: 0, duration: 0.36, activeAt: 0.08, lunge: -6, knockback: 20, hitstop: 0.04, shake: 1.5 }),
-      swing({ name: '絆索陷阱', kind: 'trap', damage: 16, reach: 78, arc: 0, duration: 0.4, activeAt: 0.16, lunge: -18, knockback: 0, hitstop: 0.09, shake: 4, stun: 1.8 }),
+      swing({ name: '連弩', kind: 'shot', damage: 9, reach: 300, arc: 0, duration: 0.36, activeAt: 0.08, lunge: -6, knockback: 20, hitstop: 0.04, shake: 1.5 }),
+      swing({ name: '連弩', kind: 'shot', damage: 9, reach: 300, arc: 0, duration: 0.36, activeAt: 0.08, lunge: -6, knockback: 20, hitstop: 0.04, shake: 1.5 }),
+      swing({ name: '絆索陷阱', kind: 'trap', damage: 24, reach: 78, arc: 0, duration: 0.4, activeAt: 0.16, lunge: -18, knockback: 0, hitstop: 0.09, shake: 4, stun: 1.8 }),
     ],
     dodge: { duration: 0.2, speed: 500, iframes: 0.24, cooldown: 0.5 },
     guard: null,
@@ -119,8 +119,8 @@ export const HEROES: Readonly<Record<HeroId, HeroDef>> = {
     body: '#e9e4d8',
     accent: '#c9483a',
     combo: [
-      swing({ name: '重錘', damage: 30, reach: 66, arc: deg(150), duration: 0.5, activeAt: 0.24, lunge: 18, knockback: 260, hitstop: 0.12, shake: 7 }),
-      swing({ name: '震地', damage: 36, reach: 86, arc: TAU, duration: 0.7, activeAt: 0.36, lunge: 0, knockback: 340, hitstop: 0.16, shake: 11, stun: 0.8 }),
+      swing({ name: '重錘', damage: 30, reach: 66, arc: deg(150), duration: 0.8, activeAt: 0.24, lunge: 18, knockback: 260, hitstop: 0.12, shake: 7 }),
+      swing({ name: '震地', damage: 36, reach: 86, arc: TAU, duration: 1.05, activeAt: 0.36, lunge: 0, knockback: 340, hitstop: 0.16, shake: 11, stun: 0.8 }),
     ],
     dodge: { duration: 0.24, speed: 400, iframes: 0.26, cooldown: 0.7 },
     guard: null,
