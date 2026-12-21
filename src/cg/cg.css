@@ -31,7 +31,7 @@ body.cg .primary { letter-spacing: 0.12em; text-indent: 0.12em; }
 .cg-offer { position: fixed; left: 50%; bottom: max(120px, calc(env(safe-area-inset-bottom) + 120px)); transform: translateX(-50%); z-index: 15; }
 .cg-offer-btn { padding: 0 18px; box-shadow: 4px 4px 0 rgba(35, 26, 16, 0.25); }
 
-.cg-tip { position: fixed; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 70px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: min(560px, 92vw); padding: 8px 8px 8px 14px; background: rgba(239, 230, 207, 0.94); border: 2px solid var(--ink); border-radius: 6px; font-size: 15px; font-weight: 700; z-index: 12; }
+.cg-tip { display: flex; align-items: center; gap: 10px; max-width: 100%; padding: 8px 8px 8px 14px; pointer-events: auto; background: rgba(239, 230, 207, 0.94); border: 2px solid var(--ink); border-radius: 6px; font-size: 15px; font-weight: 700; z-index: 12; }
 body:has(#pause:not([hidden])) .cg-tip,
 body:has(#shop:not([hidden])) .cg-tip { display: none; }
 .cg-tip-skip { flex: none; min-height: 44px; padding: 0 10px; font-size: 13px; border: 2px solid var(--ink); border-radius: 6px; background: transparent; }
@@ -40,7 +40,6 @@ body:has(#shop:not([hidden])) .cg-tip { display: none; }
   body.cg .sheet { padding: 14px 18px; }
   body.cg h1 { font-size: 30px; }
   body.cg .lede { margin: 4px 0 10px; }
-  .cg-tip { top: calc(max(8px, env(safe-area-inset-top)) + 56px); }
   .cg-revive { top: 55%; }
   body.cg #pause .sheet { width: min(720px, 100%); }
   body.cg #pause h2 { margin: 0 0 6px; }

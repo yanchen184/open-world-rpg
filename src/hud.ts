@@ -54,7 +54,8 @@ export class Hud {
     this.set(this.xpText, `${p.xp} / ${need}`);
     this.setWidth(this.xpFill, p.xp / need);
     this.set(this.area, term(BIOME_NAME[game.biome]));
-    this.set(this.coord, `${Math.round(p.x / CELL)}, ${Math.round(p.y / CELL)} · ${tx('種子', 'seed')} ${game.seed}`);
+    // Coordinates and seed are a development aid; release builds leave the line empty.
+    if (import.meta.env.DEV) this.set(this.coord, `${Math.round(p.x / CELL)}, ${Math.round(p.y / CELL)} · ${tx('種子', 'seed')} ${game.seed}`);
     this.set(this.gold, String(game.gold));
     this.updateBoss(game);
     const dead = p.mode === 'dead';

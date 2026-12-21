@@ -27,21 +27,24 @@ button { font-family: inherit; color: var(--ink); cursor: pointer; }
 .bar.xp > span { font-size: 10px; line-height: 8px; }
 .purse { font-size: 13px; font-weight: 700; text-shadow: 0 1px 0 var(--paper); }
 .gold::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 4px; border: 2px solid var(--ink); border-radius: 50%; background: #e2b93f; vertical-align: -1px; }
-.boss { position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 98px); left: 50%; transform: translateX(-50%); width: min(440px, 86vw); text-align: center; }
+.hud-center { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(440px, calc(100vw - 600px)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.boss { width: 100%; text-align: center; }
 .boss-name { font-weight: 700; font-size: 15px; margin-bottom: 4px; text-shadow: 0 0 4px var(--paper), 0 0 2px var(--paper); }
 .boss-title { font-size: 12px; opacity: 0.8; }
 .bar.boss-bar { height: 14px; }
 .bar.boss-bar > div { background: var(--red); }
 .boss.rage .bar.boss-bar { box-shadow: 0 0 0 2px var(--red); }
 .hud-right { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); text-align: right; }
-.area { font-weight: 700; font-size: 17px; }
+.area { display: inline-block; padding: 0 6px; font-weight: 700; font-size: 17px; background: rgba(239, 230, 207, 0.85); border-radius: 6px; }
+.coord:empty { display: none; }
 .coord { font-size: 12px; opacity: 0.75; font-variant-numeric: tabular-nums; }
 .hud-buttons { margin-top: 6px; display: flex; gap: 8px; justify-content: flex-end; pointer-events: auto; }
 .icon-btn { width: 44px; height: 44px; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); font-size: 18px; font-weight: 700; }
 .icon-btn.off { opacity: 0.45; text-decoration: line-through; }
-.banner { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 700; letter-spacing: 0.2em; opacity: 0; transition: opacity 0.4s; text-shadow: 0 0 6px var(--paper), 0 0 2px var(--paper); white-space: nowrap; }
+.banner { max-width: 100%; padding: 4px 16px; font-size: 22px; font-weight: 700; letter-spacing: 0.14em; text-align: center; opacity: 0; transition: opacity 0.4s; background: rgba(239, 230, 207, 0.94); border: 2px solid var(--ink); border-radius: 6px; }
+.banner:empty { display: none; }
 .banner.show { opacity: 1; }
-.keys-hint { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); font-size: 13px; opacity: 0.7; white-space: nowrap; }
+.keys-hint { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); padding: 2px 10px; font-size: 13px; white-space: nowrap; background: rgba(239, 230, 207, 0.8); border-radius: 6px; }
 body.touch .keys-hint { display: none; }
 
 #touch { position: fixed; inset: 0; pointer-events: none; }
@@ -113,12 +116,25 @@ h2 { margin: 0 0 12px; letter-spacing: 0.2em; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; text-align: left; font-size: 14px; margin-bottom: 8px; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
+/* Below this width the left and right HUD columns leave no room between them, so the centre column starts under them. */
+@media (max-width: 1040px) {
+  .hud-center { top: calc(max(12px, env(safe-area-inset-top)) + 110px); width: min(440px, 92vw); }
+}
+/* Short landscape windows (800x450): narrower side columns so the centre column fits beside them at the top. */
+@media (max-height: 520px) and (min-width: 700px) {
+  .hud-left { width: 210px; }
+  .hud-center { top: max(12px, env(safe-area-inset-top)); width: calc(100vw - 480px); }
+  .banner { font-size: 16px; letter-spacing: 0.06em; }
+}
 @media (max-width: 560px) {
   h1 { font-size: 30px; }
   .sheet { padding: 16px 14px; }
   .heroes { grid-template-columns: repeat(2, 1fr); }
   .hero canvas { width: 60px; height: 60px; }
-  .banner { font-size: 20px; white-space: normal; width: 90vw; text-align: center; }
+  .banner { font-size: 18px; letter-spacing: 0.08em; }
+  .hud-left { width: 46vw; }
+  .hud-right { max-width: 46vw; }
+  .area { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bar > div, .banner { transition: none; }

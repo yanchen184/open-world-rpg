@@ -158,8 +158,9 @@ export class Renderer {
     for (const d of drawables) d.draw();
     for (const b of game.bolts) drawBolt(c, b);
 
-    if (p.mode !== 'dead') {
-      c.font = `700 ${__CRAZYGAMES__ ? 13 : 12}px system-ui, sans-serif`;
+    // The CrazyGames HUD already shows the hero's name, so the build leaves the world free for station labels and damage numbers.
+    if (!__CRAZYGAMES__ && p.mode !== 'dead') {
+      c.font = '700 12px system-ui, sans-serif';
       c.textAlign = 'center';
       c.lineWidth = 3;
       c.strokeStyle = PAPER;
