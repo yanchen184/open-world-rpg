@@ -1,6 +1,6 @@
 # boundless-atlas (msedge) verification
 
-Run at: 2026-12-21T20:16:32.954Z
+Run at: 2026-12-21T21:51:03.202Z
 Result: 60/60 passed
 
 - PASS zip has index.html at its root
@@ -15,7 +15,7 @@ Result: 60/60 passed
 - PASS tutorial shows in play, in English, with a skip button — Move with WASD or the arrow keys
 - PASS tutorial advances to the attack step after walking — Attack with J or left click · keep pressing for a combo
 - PASS Skip tutorial closes the tip
-- PASS HUD in English — Baobo Lv 1 / 110 / 110 / 0 / 25 / 0 / Red Dunes / 7, 0 · seed 2205524513 / ♪ / Ⅱ / Red Dunes / WASD move · J / left clic
+- PASS HUD in English — Baobo Lv 1 / 110 / 110 / 0 / 25 / 0 / Red Dunes / 6, 0 · seed 909736667 / ♪ / Ⅱ / Red Dunes / WASD move · J / left click
 - PASS death offers "Revive here (ad)" and "Respawn at campfire"
 - PASS gameplay stop while the revive choice is open
 - PASS game frozen while the revive choice is open
@@ -44,7 +44,7 @@ Result: 60/60 passed
 - PASS midgame: audio silent during ad — {"contexts":["suspended"],"media":[]}
 - PASS midgame: UI unblocked after ad
 - PASS no second midgame within 3 minutes (respawn at campfire again)
-- PASS pause sheet shows atlas progress and daily goals in English — Paused / Atlas: lords 1/3 · campfires 0 / Today's goals / Travel 400 tiles / 176/400 / Rest at 2 campfires / 0/2 / Gain 2 levels / 0/2 / Fin
+- PASS pause sheet shows atlas progress and daily goals in English — Paused / Atlas: lords 1/3 · campfires 0 / Today's goals / Travel 400 tiles / 123/400 / Rest at 2 campfires / 0/2 / Gain 2 levels / 0/2 / Fin
 - PASS gameplay stop while paused
 - PASS quitting saves: Continue is offered on the title
 - PASS after a reload Continue restores the journey (boss stays defeated) — redclaw
@@ -69,20 +69,20 @@ Page errors: 0
 Console errors: 0
 Initial download before first gameplay start: game files 0.14 MB in 7 requests, SDK 29.4 KB
 SDK events (desktop run):
-  - 1.0s game loading start
-  - 1.3s game loading stop
-  - 3.8s gameplay start
-  - 6.0s gameplay stop
-  - 7.5s rewarded ad
-  - 12.6s gameplay start
-  - 13.3s happytime
-  - 14.5s gameplay stop
-  - 14.5s rewarded ad
-  - 19.6s gameplay start
-  - 22.5s gameplay stop
-  - 22.5s midgame ad
-  - 27.6s gameplay start
-  - 32.2s gameplay stop
-  - 32.9s game loading start
-  - 32.9s game loading stop
-  - 33.2s gameplay start
+  - 0.5s game loading start
+  - 0.6s game loading stop
+  - 1.9s gameplay start
+  - 2.9s gameplay stop
+  - 3.6s rewarded ad
+  - 8.6s gameplay start
+  - 8.9s happytime
+  - 9.2s gameplay stop
+  - 9.2s rewarded ad
+  - 14.2s gameplay start
+  - 17.0s gameplay stop
+  - 17.0s midgame ad
+  - 22.0s gameplay start
+  - 26.5s gameplay stop
+  - 27.0s game loading start
+  - 27.1s game loading stop
+  - 27.3s gameplay start

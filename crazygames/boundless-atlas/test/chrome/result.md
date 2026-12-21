@@ -1,6 +1,6 @@
 # boundless-atlas (chrome) verification
 
-Run at: 2026-12-21T20:18:20.271Z
+Run at: 2026-12-21T21:50:00.414Z
 Result: 61/61 passed
 
 - PASS zip has index.html at its root
@@ -15,7 +15,7 @@ Result: 61/61 passed
 - PASS tutorial shows in play, in English, with a skip button — Move with WASD or the arrow keys
 - PASS tutorial advances to the attack step after walking — Attack with J or left click · keep pressing for a combo
 - PASS Skip tutorial closes the tip
-- PASS HUD in English — Baobo Lv 1 / 110 / 110 / 0 / 25 / 0 / Bluewind Meadow / 10, 4 · seed 3097833777 / ♪ / Ⅱ / Bluewind Meadow / WASD move · 
+- PASS HUD in English — Baobo Lv 1 / 110 / 110 / 0 / 25 / 0 / Bluewind Meadow / 12, 0 · seed 2254931194 / ♪ / Ⅱ / Bluewind Meadow / WASD move · 
 - PASS death offers "Revive here (ad)" and "Respawn at campfire"
 - PASS gameplay stop while the revive choice is open
 - PASS game frozen while the revive choice is open
@@ -44,7 +44,7 @@ Result: 61/61 passed
 - PASS midgame: audio silent during ad — {"contexts":["suspended"],"media":[]}
 - PASS midgame: UI unblocked after ad
 - PASS no second midgame within 3 minutes (respawn at campfire again)
-- PASS pause sheet shows atlas progress and daily goals in English — Paused / Atlas: lords 1/3 · campfires 0 / Today's goals / Travel 400 tiles / 135/400 / Rest at 2 campfires / 0/2 / Gain 2 levels / 0/2 / Fin
+- PASS pause sheet shows atlas progress and daily goals in English — Paused / Atlas: lords 1/3 · campfires 0 / Today's goals / Travel 400 tiles / 107/400 / Rest at 2 campfires / 0/2 / Gain 2 levels / 0/2 / Fin
 - PASS gameplay stop while paused
 - PASS quitting saves: Continue is offered on the title
 - PASS after a reload Continue restores the journey (boss stays defeated) — mossback
@@ -62,7 +62,7 @@ Result: 61/61 passed
 - PASS SDK reports a mobile device — mobile
 - PASS touch controls shown on the phone
 - PASS phone tutorial uses touch wording — Drag on the left half of the screen to move
-- PASS phone at 4x CPU slowdown: avg >= 45 fps, every 1 s sample >= 30 fps — last samples 89,93,59,54,44,60,41,50 avg 61.1; renderer ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 (0x00002786) Direct3D11 vs_5_0 ps_5_0, D3D11)
+- PASS phone at 4x CPU slowdown: avg >= 45 fps, every 1 s sample >= 30 fps — last samples 80,117,102,86,59,76,98,114 avg 91.3; renderer ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 (0x00002786) Direct3D11 vs_5_0 ps_5_0, D3D11)
 - PASS no page errors on the phone
 
 Blocked external requests: 0
@@ -70,20 +70,20 @@ Page errors: 0
 Console errors: 0
 Initial download before first gameplay start: game files 0.14 MB in 7 requests, SDK 29.4 KB
 SDK events (desktop run):
-  - 0.5s game loading start
-  - 1.0s game loading stop
-  - 2.8s gameplay start
-  - 4.3s gameplay stop
-  - 5.2s rewarded ad
-  - 10.3s gameplay start
-  - 10.4s happytime
-  - 11.0s gameplay stop
-  - 11.0s rewarded ad
-  - 16.0s gameplay start
-  - 18.9s gameplay stop
-  - 18.9s midgame ad
-  - 23.9s gameplay start
-  - 28.5s gameplay stop
-  - 30.3s game loading start
-  - 30.6s game loading stop
-  - 31.3s gameplay start
+  - 0.4s game loading start
+  - 0.6s game loading stop
+  - 2.2s gameplay start
+  - 3.5s gameplay stop
+  - 4.4s rewarded ad
+  - 9.4s gameplay start
+  - 9.5s happytime
+  - 10.0s gameplay stop
+  - 10.0s rewarded ad
+  - 15.0s gameplay start
+  - 17.8s gameplay stop
+  - 17.8s midgame ad
+  - 22.8s gameplay start
+  - 27.4s gameplay stop
+  - 28.0s game loading start
+  - 28.1s game loading stop
+  - 28.4s gameplay start
