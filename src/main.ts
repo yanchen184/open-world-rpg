@@ -14,7 +14,8 @@ import { Lobby, type LobbyUser } from './lobby/lobby';
 import { Fx } from './render/fx';
 import { Renderer } from './render/renderer';
 import { BIOME_NAME } from './world/terrain';
-import { saveLocal, snapshot } from './game/save';
+import { restore, snapshot, type SaveData } from './game/save';
+import { loadLocal, loadRemote, saveLocal, saveRemote, SessionExpired, storedSession, storeSession, type SaveSession } from './game/saveStore';
 import { TownUi } from './townUi';
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -36,6 +37,7 @@ const stickKnob = $('stick-knob');
 const seedInput = $<HTMLInputElement>('seed-input');
 const heroNote = $('hero-note');
 const startBtn = $<HTMLButtonElement>('btn-start');
+const continueBtn = $<HTMLButtonElement>('btn-continue');
 const lobbyStatus = $('lobby-status');
 const loginBtn = $<HTMLButtonElement>('btn-login');
 const logoutBtn = $<HTMLButtonElement>('btn-logout');
@@ -49,7 +51,10 @@ const heroSelect = new HeroSelect($('heroes'), heroNote);
 
 let lobby: Lobby | null = null;
 let lobbyUser: LobbyUser | null = null;
-let verifiedUser: LobbyUser | null = null;
+/** Set once this game's server has verified the lobby account; saves then go to the server. */
+let saveSession: SaveSession | null = null;
+let verifiedName: string | null = null;
+let pendingSave: SaveData | null = null;
 let displayName = '';
 
 let game = new Game(seedFromText(initialSeedText()), savedHero());
@@ -65,10 +70,70 @@ const townUi = new TownUi({
   banner: (text, sec) => hud.banner(text, sec),
 });
 
+const errorText = (error: unknown): string => (error instanceof Error ? error.message : '未知錯誤');
+
+async function ensureSession(): Promise<SaveSession> {
+  if (saveSession) return saveSession;
+  if (!lobby) throw new Error('大廳未連線');
+  const user = await lobby.signIn();
+  verifiedName = user.name;
+  saveSession = { accountId: user.id, token: user.token };
+  storeSession(saveSession);
+  return saveSession;
+}
+
+/** Runs a server save call; an expired session is renewed with a fresh lobby ticket once. */
+async function withSession<T>(call: (session: SaveSession) => Promise<T>): Promise<T> {
+  try {
+    return await call(await ensureSession());
+  } catch (error) {
+    if (!(error instanceof SessionExpired)) throw error;
+    storeSession(null);
+    saveSession = null;
+    return call(await ensureSession());
+  }
+}
+
 function saveAtStone(): void {
-  const ok = saveLocal(snapshot(game, Date.now()));
-  hud.banner(ok ? '已存檔' : '存檔失敗・瀏覽器不允許儲存', ok ? 1.6 : 3);
+  const data = snapshot(game, Date.now());
   sound.play({ type: 'campfire', first: false });
+  if (!saveSession) {
+    const ok = saveLocal(data);
+    if (ok) pendingSave = data;
+    hud.banner(ok ? '已存檔・這台瀏覽器' : '存檔失敗・瀏覽器不允許儲存', ok ? 1.6 : 3);
+    return;
+  }
+  hud.banner('存檔中…', 2);
+  withSession((session) => saveRemote(session, data)).then(
+    () => {
+      pendingSave = data;
+      hud.banner('已存檔・大廳帳號', 1.6);
+    },
+    (error: unknown) => hud.banner(`存檔失敗：${errorText(error)}`, 3.5),
+  );
+}
+
+function showContinue(): void {
+  continueBtn.hidden = pendingSave === null;
+  if (pendingSave) continueBtn.textContent = `繼續旅程・${HEROES[pendingSave.hero].name} Lv${pendingSave.level}`;
+}
+
+/** Looks up the save to continue: the lobby account's on the server, otherwise this browser's. */
+async function refreshSave(): Promise<string> {
+  pendingSave = null;
+  let notice = '';
+  if (lobby && lobbyUser) {
+    saveSession = storedSession(lobbyUser.id);
+    try {
+      pendingSave = await withSession(loadRemote);
+    } catch (error) {
+      notice = `讀取大廳存檔失敗（${errorText(error)}）`;
+    }
+  } else {
+    pendingSave = loadLocal();
+  }
+  showContinue();
+  return notice;
 }
 
 /** Numeric text is used as-is so a seed can be shared exactly; any other text is hashed. */
@@ -106,32 +171,38 @@ async function connectLobby(): Promise<void> {
     lobbyUser = null;
   }
   showLobbyState();
+  const notice = await refreshSave();
+  if (notice) lobbyStatus.textContent = notice;
 }
 
-async function startGame(): Promise<void> {
+/** Starts a new journey, or continues `save` in its own world with its own hero. */
+async function startGame(save: SaveData | null = null): Promise<void> {
   sound.unlock();
   startBtn.disabled = true;
+  continueBtn.disabled = true;
   let notice = '';
-  if (lobby && lobbyUser && !verifiedUser) {
+  if (lobby && lobbyUser && !saveSession) {
     startBtn.textContent = '驗證中…';
     try {
-      verifiedUser = await lobby.signIn();
+      await ensureSession();
     } catch (error) {
-      notice = `大廳驗證失敗，以訪客遊玩（${error instanceof Error ? error.message : '未知錯誤'}）`;
+      notice = `大廳驗證失敗，以訪客遊玩（${errorText(error)}）`;
     }
   }
   startBtn.disabled = false;
+  continueBtn.disabled = false;
   startBtn.textContent = '出發';
-  const seedText = seedInput.value.trim() || randomSeedText();
+  const seedText = save ? String(save.seed) : seedInput.value.trim() || randomSeedText();
   seedInput.value = seedText;
   const url = new URL(location.href);
   url.searchParams.set('seed', seedText);
   history.replaceState(null, '', url);
-  game = new Game(seedFromText(seedText), heroSelect.hero);
+  game = new Game(seedFromText(seedText), save ? save.hero : heroSelect.hero);
+  if (save) restore(game, save);
   renderer = new Renderer(canvas, game.seed);
   renderer.snapCamera(game.player.x, game.player.y);
   fx = new Fx();
-  displayName = verifiedUser ? verifiedUser.name : HEROES[heroSelect.hero].name;
+  displayName = saveSession ? verifiedName ?? lobbyUser?.name ?? '' : HEROES[game.player.hero].name;
   input.reset();
   titleEl.hidden = true;
   heroSelect.stop();
@@ -140,7 +211,7 @@ async function startGame(): Promise<void> {
   hud.show(true);
   touchEl.hidden = !input.touchMode;
   townUi.show(true);
-  hud.banner(notice || BIOME_NAME[game.biome], notice ? 4 : 2.2);
+  hud.banner(notice || (save ? `讀取存檔・Lv${save.level}・${BIOME_NAME[game.biome]}` : BIOME_NAME[game.biome]), notice ? 4 : 2.2);
 }
 
 /** `overlay` false pauses behind another panel (the shop) without the pause sheet. */
@@ -175,6 +246,7 @@ function quitToTitle(): void {
   touchEl.hidden = true;
   townUi.show(false);
   titleEl.hidden = false;
+  showContinue();
   heroSelect.start();
 }
 
@@ -187,6 +259,22 @@ function handle(ev: GameEvent): void {
   else if (ev.type === 'bossphase') hud.banner(`${ENEMIES[ev.kind].name}發怒了`, 2);
   else if (ev.type === 'bossreset') hud.banner(`${ENEMIES[ev.kind].name}回到巢穴`, 2);
   else if (ev.type === 'bossdown') hud.banner(`打倒${ENEMIES[ev.kind].name}${ev.item ? `・得到${ITEMS[ev.item].name}` : ''}`, 3.5);
+}
+
+const overlayButtons = ['btn-attack', 'btn-dodge', 'btn-act', 'btn-potion'].map((id) => $<HTMLButtonElement>(id));
+
+/** Touch buttons turn see-through while a living monster stands under them. */
+function updateSeeThrough(): void {
+  if (!input.touchMode) return;
+  const spots = game.enemies.filter((e) => e.mode !== 'dead').map((e) => {
+    const s = renderer.toScreen(e.x, e.y);
+    return { x: s.x, y: s.y, r: ENEMIES[e.kind].radius * renderer.zoom };
+  });
+  for (const btn of overlayButtons) {
+    const box = btn.getBoundingClientRect();
+    const covered = box.width > 0 && spots.some((s) => s.x + s.r > box.left && s.x - s.r < box.right && s.y + s.r > box.top && s.y - s.r < box.bottom);
+    btn.classList.toggle('see-through', covered);
+  }
 }
 
 function updateStick(): void {
@@ -238,6 +326,7 @@ function frame(now: number): void {
     hud.update(game, displayName, dt);
     townUi.update();
     updateStick();
+    updateSeeThrough();
   }
   if (running) for (const ev of game.drainEvents()) handle(ev);
   renderer.draw(game, fx, running && !paused ? dt : 0, game.time);
@@ -254,6 +343,7 @@ function setMuted(muted: boolean): void {
 function bindUi(): void {
   heroSelect.start();
   startBtn.addEventListener('click', () => void startGame());
+  continueBtn.addEventListener('click', () => { if (pendingSave) void startGame(pendingSave); });
   $('btn-reseed').addEventListener('click', () => { seedInput.value = randomSeedText(); });
   seedInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') void startGame(); });
   loginBtn.addEventListener('click', () => { if (lobby) location.href = lobby.loginUrl(location.href); });
@@ -261,8 +351,11 @@ function bindUi(): void {
     if (!lobby) return;
     void lobby.logout().finally(() => {
       lobbyUser = null;
-      verifiedUser = null;
+      saveSession = null;
+      verifiedName = null;
+      storeSession(null);
       showLobbyState();
+      void refreshSave();
     });
   });
   $('btn-pause').addEventListener('click', () => { if (!townUi.shopOpen) setPaused(!paused); });
@@ -304,6 +397,11 @@ window.__rpg = {
   get stats() { return { ...game.stats }; },
   get projectiles() { return { bolts: game.bolts.length, traps: game.traps.length }; },
   get displayName() { return displayName; },
+  get seeThrough() { return overlayButtons.filter((b) => b.classList.contains('see-through')).map((b) => b.id); },
+  /** Screen positions (CSS px) of living monsters, for layout checks. */
+  get enemyScreen() { return game.enemies.filter((e) => e.mode !== 'dead').map((e) => ({ kind: e.kind, ...renderer.toScreen(e.x, e.y), r: ENEMIES[e.kind].radius * renderer.zoom })); },
+  get saveTarget() { return saveSession ? 'server' : 'local'; },
+  get continueSave() { return pendingSave ? { hero: pendingSave.hero, level: pendingSave.level, gold: pendingSave.gold, seed: pendingSave.seed, defeated: [...pendingSave.defeated] } : null; },
   get player() {
     const p = game.player;
     return { hero: p.hero, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp, level: p.level, xp: p.xp, mode: p.mode, facing: p.facing };
