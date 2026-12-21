@@ -94,7 +94,23 @@ export function chunkProps(cx: number, cy: number, seed: number): Prop[] {
   return props;
 }
 
-/** Nearest land point to (0, 0) searched on a spiral, so the hero never starts in water. */
+/** Radius around the spawn point that must be free of trees and rocks. */
+const SPAWN_CLEAR = 60;
+
+function propsClear(x: number, y: number, seed: number): boolean {
+  const ccx = Math.floor(x / CHUNK_SIZE);
+  const ccy = Math.floor(y / CHUNK_SIZE);
+  for (let cy = ccy - 1; cy <= ccy + 1; cy++) {
+    for (let cx = ccx - 1; cx <= ccx + 1; cx++) {
+      for (const p of chunkProps(cx, cy, seed)) {
+        if (p.r > 0 && Math.hypot(p.x - x, p.y - y) < SPAWN_CLEAR + p.r) return false;
+      }
+    }
+  }
+  return true;
+}
+
+/** Nearest open land point to (0, 0) searched on a spiral: not in water, not boxed in by props. */
 export function findSpawn(seed: number): { x: number; y: number } {
   for (let ring = 0; ring < 200; ring++) {
     const steps = Math.max(1, ring * 8);
@@ -102,7 +118,7 @@ export function findSpawn(seed: number): { x: number; y: number } {
       const a = (i / steps) * Math.PI * 2;
       const x = Math.round(Math.cos(a) * ring * 40);
       const y = Math.round(Math.sin(a) * ring * 40);
-      if (biomeAt(x, y, seed) !== 'water' && biomeAt(x + 60, y, seed) !== 'water' && biomeAt(x - 60, y, seed) !== 'water') return { x, y };
+      if (biomeAt(x, y, seed) !== 'water' && biomeAt(x + 60, y, seed) !== 'water' && biomeAt(x - 60, y, seed) !== 'water' && propsClear(x, y, seed)) return { x, y };
     }
   }
   return { x: 0, y: 0 };
