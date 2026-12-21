@@ -1,0 +1,85 @@
+import type { GameEvent } from './game/state';
+
+type Wave = OscillatorType;
+
+/** Short synthesized cues; nothing is downloaded. */
+export class Sound {
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private noise: AudioBuffer | null = null;
+  muted = false;
+
+  /** Browsers only allow audio after a user gesture. */
+  unlock(): void {
+    if (this.ctx) { void this.ctx.resume(); return; }
+    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return;
+    this.ctx = new Ctor();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.32;
+    this.master.connect(this.ctx.destination);
+    const len = Math.floor(this.ctx.sampleRate * 0.4);
+    this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = this.noise.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  }
+
+  setMuted(muted: boolean): void {
+    this.muted = muted;
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(muted ? 0 : 0.32, this.ctx.currentTime, 0.02);
+  }
+
+  play(ev: GameEvent): void {
+    switch (ev.type) {
+      case 'swing': this.whoosh(ev.step === 2 ? 0.16 : 0.09, ev.step === 2 ? 900 : 1600, ev.step === 2 ? 0.5 : 0.3); break;
+      case 'hit':
+        this.tone('square', ev.heavy ? 150 : 240, ev.heavy ? 60 : 110, 0.09, ev.heavy ? 0.5 : 0.32);
+        this.whoosh(0.06, 2600, ev.heavy ? 0.45 : 0.25);
+        if (ev.kill) this.tone('triangle', 520, 780, 0.12, 0.2, 0.05);
+        break;
+      case 'hurt': this.tone('sawtooth', 200, 70, 0.2, 0.42); break;
+      case 'evade': this.tone('sine', 880, 1320, 0.1, 0.18); break;
+      case 'dodge': this.whoosh(0.12, 700, 0.22); break;
+      case 'slam': this.tone('sine', 90, 40, 0.28, 0.5); this.whoosh(0.2, 400, 0.35); break;
+      case 'levelup':
+        [523, 659, 784, 1046].forEach((f, i) => this.tone('triangle', f, f, 0.16, 0.25, i * 0.08));
+        break;
+      case 'campfire': this.tone('triangle', 392, 587, 0.3, 0.22); break;
+      case 'death': this.tone('sawtooth', 330, 55, 0.7, 0.35); break;
+      case 'respawn': this.tone('sine', 330, 660, 0.35, 0.2); break;
+      default: break;
+    }
+  }
+
+  private tone(wave: Wave, from: number, to: number, dur: number, vol: number, delay = 0): void {
+    if (!this.ctx || !this.master || this.muted) return;
+    const t = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(from, t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain).connect(this.master);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  private whoosh(dur: number, freq: number, vol: number): void {
+    if (!this.ctx || !this.master || !this.noise || this.muted) return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noise;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(freq, t);
+    filter.frequency.exponentialRampToValueAtTime(freq * 0.4, t + dur);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(filter).connect(gain).connect(this.master);
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  }
+}

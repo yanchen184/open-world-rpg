@@ -19,6 +19,8 @@ const CAMPFIRE_REACH = 40;
 const SPAWNER_INTERVAL = 0.25;
 /** Longest simulated step; slower frames are split so fast attacks never tunnel. */
 const MAX_STEP = 1 / 30;
+const SEPARATION_GAP = 6;
+const SEPARATION_SPEED = 140;
 
 export class Game {
   readonly world: World;
@@ -93,6 +95,7 @@ export class Game {
       if (result.damage > 0) this.hurtPlayer(result.damage);
     }
 
+    this.separateEnemies(dt);
     this.updateLife(dt);
     this.checkCampfires();
     this.stats.distance += Math.hypot(p.x - beforeX, p.y - beforeY);
@@ -108,6 +111,32 @@ export class Game {
       this.spawnerClock = SPAWNER_INTERVAL;
       this.spawner.update(this.world, p.x, p.y, this.time);
       this.world.evictFar(p.x, p.y);
+    }
+  }
+
+  /** Overlapping monsters drift apart so a pack stays readable. Monsters mid-attack are left alone so a warning never drifts off its owner. */
+  private separateEnemies(dt: number): void {
+    const list = this.spawner.enemies.filter((e) => e.mode !== 'dead' && e.mode !== 'act' && e.mode !== 'windup');
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i];
+        const b = list[j];
+        if (!a || !b) continue;
+        const ra = ENEMIES[a.kind].radius;
+        const rb = ENEMIES[b.kind].radius;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy);
+        const overlap = ra + rb + SEPARATION_GAP - d;
+        if (overlap <= 0) continue;
+        const ux = d > 0.001 ? dx / d : 1;
+        const uy = d > 0.001 ? dy / d : 0;
+        const push = Math.min(overlap / 2, SEPARATION_SPEED * dt);
+        const na = this.world.move(a.x, a.y, -ux * push, -uy * push, ra);
+        const nb = this.world.move(b.x, b.y, ux * push, uy * push, rb);
+        a.x = na.x; a.y = na.y;
+        b.x = nb.x; b.y = nb.y;
+      }
     }
   }
 

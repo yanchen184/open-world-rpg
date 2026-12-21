@@ -72,7 +72,7 @@ export class Renderer {
     this.height = this.canvas.clientHeight;
     this.canvas.width = Math.round(this.width * this.dpr);
     this.canvas.height = Math.round(this.height * this.dpr);
-    this.zoom = clamp(Math.min(this.width, this.height) / 560, 0.6, 1.25);
+    this.zoom = clamp(Math.min(this.width, this.height) / 440, 0.85, 1.6);
   }
 
   snapCamera(x: number, y: number): void {
