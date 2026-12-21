@@ -372,18 +372,24 @@ function handle(ev: GameEvent): void {
 
 const overlayButtons = ['btn-attack', 'btn-dodge', 'btn-act', 'btn-potion'].map((id) => $<HTMLButtonElement>(id));
 
+type ButtonBox = { btn: HTMLButtonElement; box: DOMRect };
+
+/** Reads button boxes before the frame writes to the DOM, so the read reuses last frame's layout. */
+function readButtonBoxes(): ButtonBox[] {
+  return input.touchMode ? overlayButtons.map((btn) => ({ btn, box: btn.getBoundingClientRect() })) : [];
+}
+
 /** Touch buttons turn see-through while a living monster stands under them. */
-function updateSeeThrough(): void {
-  if (!input.touchMode) return;
+function updateSeeThrough(boxes: ButtonBox[]): void {
+  if (boxes.length === 0) return;
   const spots = game.enemies.filter((e) => e.mode !== 'dead').map((e) => {
     const s = renderer.toScreen(e.x, e.y);
     return { x: s.x, y: s.y, r: ENEMIES[e.kind].radius * renderer.zoom };
   });
-  for (const btn of overlayButtons) {
-    const box = btn.getBoundingClientRect();
+  boxes.forEach(({ btn, box }) => {
     const covered = box.width > 0 && spots.some((s) => s.x + s.r > box.left && s.x - s.r < box.right && s.y + s.r > box.top && s.y - s.r < box.bottom);
-    btn.classList.toggle('see-through', covered);
-  }
+    if (btn.classList.contains('see-through') !== covered) btn.classList.toggle('see-through', covered);
+  });
 }
 
 function updateStick(): void {
@@ -426,6 +432,7 @@ function frame(now: number): void {
   trackFps(now);
   const live = running && !paused && !(crazy?.holding ?? false);
   if (live) {
+    const boxes = readButtonBoxes();
     const manual = input.sample((sx, sy) => {
       const w = renderer.toWorld(sx, sy);
       return Math.atan2(w.y - game.player.y, w.x - game.player.x);
@@ -436,7 +443,7 @@ function frame(now: number): void {
     hud.update(game, displayName, dt);
     townUi.update();
     updateStick();
-    updateSeeThrough();
+    updateSeeThrough(boxes);
   }
   if (running) for (const ev of game.drainEvents()) handle(ev);
   crazy?.update(dt);
