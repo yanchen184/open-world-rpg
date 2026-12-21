@@ -23,11 +23,18 @@ const isConfig = (x: unknown): x is LobbyConfig => {
   return typeof c.lobbyOrigin === 'string' && typeof c.gameId === 'string';
 };
 
+/** A lobby account verified by this game's server, with its save-session token. */
+export interface VerifiedUser extends LobbyUser {
+  readonly token: string;
+}
+
 const isUser = (x: unknown): x is LobbyUser => {
   if (typeof x !== 'object' || x === null) return false;
   const u = x as Record<string, unknown>;
   return typeof u.id === 'string' && typeof u.name === 'string';
 };
+
+const isVerified = (x: unknown): x is VerifiedUser => isUser(x) && typeof (x as { token?: unknown }).token === 'string';
 
 export class Lobby {
   private constructor(
@@ -52,7 +59,7 @@ export class Lobby {
   }
 
   /** Redeems a one-time ticket with this game's server; returns the verified account. */
-  async signIn(): Promise<LobbyUser> {
+  async signIn(): Promise<VerifiedUser> {
     const { ticket } = await this.sdk.ticket(this.config.gameId);
     if (typeof ticket !== 'string' || ticket.length === 0) throw new Error('取不到登入票證');
     const res = await fetch('/api/session', {
@@ -61,7 +68,7 @@ export class Lobby {
       body: JSON.stringify({ ticket }),
     });
     const body: unknown = await res.json().catch(() => null);
-    if (!res.ok || !isUser(body)) {
+    if (!res.ok || !isVerified(body)) {
       const error = typeof body === 'object' && body !== null ? (body as { error?: unknown }).error : null;
       throw new Error(typeof error === 'string' ? error : '登入驗證失敗');
     }

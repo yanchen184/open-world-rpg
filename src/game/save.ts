@@ -86,23 +86,3 @@ export function parseSave(raw: unknown): SaveData | null {
     equipment: { weapon, charm }, bag, defeated: [...new Set(r.defeated as BossKind[])], savedAt,
   };
 }
-
-const LOCAL_KEY = 'owr.save';
-
-export function saveLocal(s: SaveData): boolean {
-  try {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(s));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function loadLocal(): SaveData | null {
-  try {
-    const text = localStorage.getItem(LOCAL_KEY);
-    return text ? parseSave(JSON.parse(text)) : null;
-  } catch {
-    return null;
-  }
-}

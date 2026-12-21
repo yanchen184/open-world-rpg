@@ -98,6 +98,11 @@ export class Renderer {
     return { x: this.camX + (sx - this.width / 2) / this.zoom, y: this.camY + (sy - this.height / 2) / this.zoom };
   }
 
+  /** World to screen (CSS px). */
+  toScreen(x: number, y: number): { x: number; y: number } {
+    return { x: (x - this.camX) * this.zoom + this.width / 2, y: (y - this.camY) * this.zoom + this.height / 2 };
+  }
+
   draw(game: Game, fx: Fx, dt: number, time: number): void {
     const c = this.c;
     const p = game.player;
