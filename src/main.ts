@@ -1,16 +1,15 @@
 import { Sound } from './audio';
 import { seedFromString } from './core/rng';
-import { HERO_ORDER, HEROES, type HeroId } from './game/defs';
+import { HEROES } from './game/defs';
 import { Game } from './game/game';
-import { createPlayer } from './game/player';
 import { circleHitsShape } from './game/shapes';
 import type { GameEvent } from './game/state';
+import { HeroSelect, savedHero } from './heroSelect';
 import { Hud } from './hud';
 import { InputController } from './input/input';
 import { Lobby, type LobbyUser } from './lobby/lobby';
 import { Fx } from './render/fx';
 import { Renderer } from './render/renderer';
-import { drawPlayer } from './render/sprites';
 import { BIOME_NAME } from './world/terrain';
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -41,14 +40,14 @@ const hud = new Hud();
 const sound = new Sound();
 const input = new InputController(canvas, $('btn-attack'), $('btn-dodge'));
 let fx = new Fx();
+const heroSelect = new HeroSelect($('heroes'), heroNote);
 
-let selectedHero: HeroId = 'baobo';
 let lobby: Lobby | null = null;
 let lobbyUser: LobbyUser | null = null;
 let verifiedUser: LobbyUser | null = null;
 let displayName = '';
 
-let game = new Game(seedFromText(initialSeedText()), selectedHero);
+let game = new Game(seedFromText(initialSeedText()), savedHero());
 let renderer = new Renderer(canvas, game.seed);
 renderer.snapCamera(game.player.x, game.player.y);
 let running = false;
@@ -70,54 +69,6 @@ function initialSeedText(): string {
   const text = fromUrl && fromUrl.trim() ? fromUrl.trim().slice(0, 24) : randomSeedText();
   seedInput.value = text;
   return text;
-}
-
-function buildHeroCards(): void {
-  const host = $('heroes');
-  for (const id of HERO_ORDER) {
-    const def = HEROES[id];
-    const card = document.createElement('button');
-    card.className = `hero${def.playable ? '' : ' locked'}${id === selectedHero ? ' selected' : ''}`;
-    card.dataset.hero = id;
-    const art = document.createElement('canvas');
-    art.width = 112;
-    art.height = 112;
-    const c = art.getContext('2d');
-    if (c) {
-      const p = createPlayer(id, def.name, 0, 0);
-      p.facing = Math.PI / 2;
-      c.setTransform(3.2, 0, 0, 3.2, 56, 52);
-      drawPlayer(c, p, 0);
-    }
-    card.append(art);
-    const name = document.createElement('span');
-    name.className = 'hn';
-    name.textContent = def.name;
-    const role = document.createElement('span');
-    role.className = 'hr';
-    role.textContent = def.role;
-    card.append(name, role);
-    if (!def.playable) {
-      const lock = document.createElement('span');
-      lock.className = 'lock';
-      lock.textContent = '第二回合開放';
-      card.append(lock);
-    }
-    card.addEventListener('click', () => pickHero(id));
-    host.append(card);
-  }
-  heroNote.textContent = HEROES[selectedHero].blurb;
-}
-
-function pickHero(id: HeroId): void {
-  const def = HEROES[id];
-  if (!def.playable) {
-    heroNote.textContent = `${def.name}（${def.role}）第二回合開放，這次先由${HEROES[selectedHero].name}出發。`;
-    return;
-  }
-  selectedHero = id;
-  for (const el of document.querySelectorAll<HTMLElement>('.hero')) el.classList.toggle('selected', el.dataset.hero === id);
-  heroNote.textContent = def.blurb;
 }
 
 function showLobbyState(): void {
@@ -158,13 +109,14 @@ async function startGame(): Promise<void> {
   const url = new URL(location.href);
   url.searchParams.set('seed', seedText);
   history.replaceState(null, '', url);
-  game = new Game(seedFromText(seedText), selectedHero);
+  game = new Game(seedFromText(seedText), heroSelect.hero);
   renderer = new Renderer(canvas, game.seed);
   renderer.snapCamera(game.player.x, game.player.y);
   fx = new Fx();
-  displayName = verifiedUser ? verifiedUser.name : HEROES[selectedHero].name;
+  displayName = verifiedUser ? verifiedUser.name : HEROES[heroSelect.hero].name;
   input.reset();
   titleEl.hidden = true;
+  heroSelect.stop();
   running = true;
   setPaused(false);
   hud.show(true);
@@ -201,6 +153,7 @@ function quitToTitle(): void {
   hud.show(false);
   touchEl.hidden = true;
   titleEl.hidden = false;
+  heroSelect.start();
 }
 
 function handle(ev: GameEvent): void {
@@ -267,7 +220,7 @@ function setMuted(muted: boolean): void {
 }
 
 function bindUi(): void {
-  buildHeroCards();
+  heroSelect.start();
   startBtn.addEventListener('click', () => void startGame());
   $('btn-reseed').addEventListener('click', () => { seedInput.value = randomSeedText(); });
   seedInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') void startGame(); });
@@ -317,10 +270,11 @@ window.__rpg = {
   get seed() { return game.seed; },
   get biome() { return game.biome; },
   get stats() { return { ...game.stats }; },
+  get projectiles() { return { bolts: game.bolts.length, traps: game.traps.length }; },
   get displayName() { return displayName; },
   get player() {
     const p = game.player;
-    return { x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp, level: p.level, xp: p.xp, mode: p.mode, facing: p.facing };
+    return { hero: p.hero, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp, level: p.level, xp: p.xp, mode: p.mode, facing: p.facing };
   },
   /** Danger summary for the scripted playtest: is the hero inside a warning, and which way is clear. */
   get threat() {

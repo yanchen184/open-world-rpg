@@ -48,6 +48,8 @@ export interface Player {
   respawnY: number;
   /** Walk cycle phase, advances with distance so the step rhythm matches speed. */
   stride: number;
+  /** Walked this tick (for the walk pose). */
+  moving: boolean;
 }
 
 export type EnemyMode = 'idle' | 'chase' | 'windup' | 'act' | 'recover' | 'dead';
@@ -78,10 +80,42 @@ export interface Enemy {
   /** Seconds until it may start another attack. */
   cooldown: number;
   deadTime: number;
+  /** Seconds left frozen by a stun or snare; no moving, no attacking. */
+  stun: number;
+  /** Where a leap started, so it can be drawn and interpolated. */
+  leapX: number;
+  leapY: number;
+}
+
+/** A crossbow bolt in flight. */
+export interface Bolt {
+  readonly id: number;
+  x: number;
+  y: number;
+  readonly angle: number;
+  /** Distance left before it drops. */
+  range: number;
+  readonly damage: number;
+  readonly knockback: number;
+  readonly hitstop: number;
+  readonly shake: number;
+}
+
+/** A snare on the ground, triggered by the first monster that steps in. */
+export interface Trap {
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+  life: number;
+  readonly damage: number;
+  readonly stun: number;
+  readonly hitstop: number;
+  readonly shake: number;
 }
 
 export type GameEvent =
-  | { readonly type: 'swing'; readonly step: number; readonly name: string }
+  | { readonly type: 'swing'; readonly step: number; readonly finisher: boolean; readonly name: string }
   | { readonly type: 'hit'; readonly x: number; readonly y: number; readonly amount: number; readonly heavy: boolean; readonly kill: boolean }
   | { readonly type: 'hurt'; readonly x: number; readonly y: number; readonly amount: number }
   | { readonly type: 'evade'; readonly x: number; readonly y: number }
@@ -92,7 +126,12 @@ export type GameEvent =
   | { readonly type: 'death' }
   | { readonly type: 'respawn' }
   | { readonly type: 'campfire'; readonly first: boolean }
-  | { readonly type: 'biome'; readonly name: string };
+  | { readonly type: 'biome'; readonly name: string }
+  | { readonly type: 'block'; readonly x: number; readonly y: number; readonly amount: number }
+  | { readonly type: 'shot'; readonly x: number; readonly y: number; readonly angle: number }
+  | { readonly type: 'trapset'; readonly x: number; readonly y: number }
+  | { readonly type: 'snare'; readonly x: number; readonly y: number }
+  | { readonly type: 'stun'; readonly x: number; readonly y: number };
 
 export interface Stats {
   kills: number;
@@ -102,4 +141,7 @@ export interface Stats {
   evades: number;
   distance: number;
   levelUps: number;
+  /** Damage the hero actually lost to monsters. */
+  damageTaken: number;
+  blocked: number;
 }
