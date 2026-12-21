@@ -4,6 +4,7 @@ import { parseSave, type SaveData } from './save';
 
 const LOCAL_KEY = 'owr.save';
 const SESSION_KEY = 'owr.session';
+const SETTLED_KEY = 'owr.save.settled';
 
 export interface SaveSession {
   readonly accountId: string;
@@ -30,6 +31,22 @@ export function loadLocal(): SaveData | null {
   } catch {
     return null;
   }
+}
+
+/** `savedAt` of the local save the player already chose to upload or keep apart from the account. */
+export function settledLocal(): number | null {
+  try {
+    const n = Number(localStorage.getItem(SETTLED_KEY));
+    return Number.isFinite(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+export function settleLocal(savedAt: number): void {
+  try {
+    localStorage.setItem(SETTLED_KEY, String(savedAt));
+  } catch { /* storage may be blocked; the question then comes back next visit */ }
 }
 
 /** The stored save session, only if it belongs to `accountId`. */

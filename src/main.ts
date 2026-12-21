@@ -15,7 +15,8 @@ import { Fx } from './render/fx';
 import { Renderer } from './render/renderer';
 import { BIOME_NAME } from './world/terrain';
 import { restore, snapshot, type SaveData } from './game/save';
-import { loadLocal, loadRemote, saveLocal, saveRemote, SessionExpired, storedSession, storeSession, type SaveSession } from './game/saveStore';
+import { saveOffer, type SaveOffer } from './game/saveOffer';
+import { loadLocal, loadRemote, saveLocal, saveRemote, SessionExpired, settledLocal, settleLocal, storedSession, storeSession, type SaveSession } from './game/saveStore';
 import { TownUi } from './townUi';
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -38,6 +39,10 @@ const seedInput = $<HTMLInputElement>('seed-input');
 const heroNote = $('hero-note');
 const startBtn = $<HTMLButtonElement>('btn-start');
 const continueBtn = $<HTMLButtonElement>('btn-continue');
+const offerEl = $('save-offer');
+const offerText = $('save-offer-text');
+const offerLocalBtn = $<HTMLButtonElement>('btn-offer-local');
+const offerKeepBtn = $<HTMLButtonElement>('btn-offer-keep');
 const lobbyStatus = $('lobby-status');
 const loginBtn = $<HTMLButtonElement>('btn-login');
 const logoutBtn = $<HTMLButtonElement>('btn-logout');
@@ -55,6 +60,7 @@ let lobbyUser: LobbyUser | null = null;
 let saveSession: SaveSession | null = null;
 let verifiedName: string | null = null;
 let pendingSave: SaveData | null = null;
+let offer: SaveOffer = { kind: 'none' };
 let displayName = '';
 
 let game = new Game(seedFromText(initialSeedText()), savedHero());
@@ -118,20 +124,70 @@ function showContinue(): void {
   if (pendingSave) continueBtn.textContent = `繼續旅程・${HEROES[pendingSave.hero].name} Lv${pendingSave.level}`;
 }
 
+const saveLabel = (s: SaveData): string => `${HEROES[s.hero].name} Lv${s.level}`;
+const savedTime = (s: SaveData): string =>
+  new Date(s.savedAt).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+
+function showOffer(next: SaveOffer): void {
+  offer = next;
+  offerEl.hidden = next.kind === 'none';
+  if (next.kind === 'upload') {
+    offerText.textContent = `這台瀏覽器有訪客存檔（${saveLabel(next.local)}）。要上傳到大廳帳號嗎？`;
+    offerLocalBtn.textContent = '上傳到帳號';
+    offerKeepBtn.textContent = '先不要';
+  } else if (next.kind === 'conflict') {
+    offerText.textContent = `帳號存檔：${saveLabel(next.remote)}（${savedTime(next.remote)}）；這台瀏覽器：${saveLabel(next.local)}（${savedTime(next.local)}）。要用哪一份？`;
+    offerLocalBtn.textContent = '用這台的（覆蓋帳號）';
+    offerKeepBtn.textContent = '用帳號的';
+  }
+  offerLocalBtn.classList.toggle('lead', next.kind === 'upload');
+  offerLocalBtn.disabled = false;
+  offerKeepBtn.disabled = false;
+}
+
+/** Puts this browser's guest save on the lobby account, as the player chose. */
+async function uploadLocal(): Promise<void> {
+  if (offer.kind === 'none') return;
+  const { local } = offer;
+  offerLocalBtn.disabled = true;
+  offerKeepBtn.disabled = true;
+  try {
+    await withSession((session) => saveRemote(session, local));
+  } catch (error) {
+    offerText.textContent = `上傳失敗：${errorText(error)}`;
+    offerLocalBtn.disabled = false;
+    offerKeepBtn.disabled = false;
+    return;
+  }
+  settleLocal(local.savedAt);
+  pendingSave = local;
+  showOffer({ kind: 'none' });
+  showContinue();
+  lobbyStatus.textContent = `已上傳到大廳帳號：${verifiedName ?? lobbyUser?.name ?? ''}`;
+}
+
+function keepAccountSave(): void {
+  if (offer.kind !== 'none') settleLocal(offer.local.savedAt);
+  showOffer({ kind: 'none' });
+}
+
 /** Looks up the save to continue: the lobby account's on the server, otherwise this browser's. */
 async function refreshSave(): Promise<string> {
   pendingSave = null;
+  let next: SaveOffer = { kind: 'none' };
   let notice = '';
   if (lobby && lobbyUser) {
     saveSession = storedSession(lobbyUser.id);
     try {
       pendingSave = await withSession(loadRemote);
+      next = saveOffer(loadLocal(), pendingSave, settledLocal());
     } catch (error) {
       notice = `讀取大廳存檔失敗（${errorText(error)}）`;
     }
   } else {
     pendingSave = loadLocal();
   }
+  showOffer(next);
   showContinue();
   return notice;
 }
@@ -344,6 +400,8 @@ function bindUi(): void {
   heroSelect.start();
   startBtn.addEventListener('click', () => void startGame());
   continueBtn.addEventListener('click', () => { if (pendingSave) void startGame(pendingSave); });
+  offerLocalBtn.addEventListener('click', () => void uploadLocal());
+  offerKeepBtn.addEventListener('click', keepAccountSave);
   $('btn-reseed').addEventListener('click', () => { seedInput.value = randomSeedText(); });
   seedInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') void startGame(); });
   loginBtn.addEventListener('click', () => { if (lobby) location.href = lobby.loginUrl(location.href); });
@@ -401,6 +459,7 @@ window.__rpg = {
   /** Screen positions (CSS px) of living monsters, for layout checks. */
   get enemyScreen() { return game.enemies.filter((e) => e.mode !== 'dead').map((e) => ({ kind: e.kind, ...renderer.toScreen(e.x, e.y), r: ENEMIES[e.kind].radius * renderer.zoom })); },
   get saveTarget() { return saveSession ? 'server' : 'local'; },
+  get saveOffer() { return offer.kind; },
   get continueSave() { return pendingSave ? { hero: pendingSave.hero, level: pendingSave.level, gold: pendingSave.gold, seed: pendingSave.seed, defeated: [...pendingSave.defeated] } : null; },
   get player() {
     const p = game.player;
