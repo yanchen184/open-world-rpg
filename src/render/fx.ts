@@ -31,6 +31,8 @@ interface Ring {
 }
 
 const MAX_PARTICLES = 260;
+/** Combo index (0-based) from which a swing shows its name. */
+const FINISHER_STEP = 2;
 
 /** Short-lived visual effects driven by game events. Runs on real time so it keeps moving during hit-stop. */
 export class Fx {
@@ -65,6 +67,9 @@ export class Fx {
       case 'hurt':
         this.burst(ev.x, ev.y, 12, '#be281e', 200, 3.5);
         this.text(ev.x, ev.y - 22, `-${ev.amount}`, '#be281e', 19);
+        break;
+      case 'swing':
+        if (ev.step >= FINISHER_STEP) this.text(heroX, heroY - 52, ev.name, '#be281e', 18, 0.7);
         break;
       case 'evade':
         this.text(ev.x, ev.y - 26, '閃過', '#2f5d8f', 15, 0.7);
