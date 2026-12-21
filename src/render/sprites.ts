@@ -3,6 +3,7 @@ import type { Prop, PropKind } from '../world/terrain';
 import { INK } from './chunkArt';
 import { drawHero } from './heroArt';
 import { drawMonster } from './monsterArt';
+import { drawPaintedProp } from './paintedArt';
 
 const TAU = Math.PI * 2;
 const SPRITE_SCALE = 2;
@@ -79,6 +80,7 @@ function propSprite(kind: PropKind): HTMLCanvasElement {
 }
 
 export function drawProp(c: CanvasRenderingContext2D, p: Prop, lit: boolean, time: number): void {
+  if (drawPaintedProp(c, p.kind, p.x, p.y)) return;
   c.drawImage(propSprite(p.kind), p.x - SPRITE_SIZE / 2, p.y - SPRITE_SIZE / 2, SPRITE_SIZE, SPRITE_SIZE);
   if (p.kind !== 'campfire' || !lit) return;
   const flick = Math.sin(time * 17 + p.x) * 1.5;

@@ -1,6 +1,7 @@
 import { STATION_NAME, STATION_REACH, TOWN_RADIUS, type Station, type Town } from '../game/town';
 import { INK, PAPER } from './chunkArt';
 import { term } from '../i18n';
+import { drawPaintedStation } from './paintedArt';
 
 const TAU = Math.PI * 2;
 
@@ -146,9 +147,11 @@ const LABEL_LIFT = { spring: 34, shop: 62, stone: 60 } as const;
 
 export function drawStation(c: CanvasRenderingContext2D, s: Station, time: number): void {
   c.save();
-  if (s.kind === 'spring') drawSpring(c, s.x, s.y, time);
-  else if (s.kind === 'shop') drawStall(c, s.x, s.y);
-  else drawStone(c, s.x, s.y, time);
+  if (!drawPaintedStation(c, s)) {
+    if (s.kind === 'spring') drawSpring(c, s.x, s.y, time);
+    else if (s.kind === 'shop') drawStall(c, s.x, s.y);
+    else drawStone(c, s.x, s.y, time);
+  }
   const name = term(STATION_NAME[s.kind]);
   const ly = s.y - LABEL_LIFT[s.kind];
   c.font = '700 13px system-ui, sans-serif';

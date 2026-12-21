@@ -24,7 +24,8 @@ export class Tutorial {
     this.skip.className = 'cg-tip-skip';
     this.skip.addEventListener('click', () => this.end(true));
     this.box.append(this.text, this.skip);
-    document.body.append(this.box);
+    // The tip sits in the HUD's centre column, between the boss bar and the region banner.
+    document.getElementById('banner')!.before(this.box);
   }
 
   begin(): void {

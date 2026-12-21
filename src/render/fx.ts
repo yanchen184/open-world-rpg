@@ -15,6 +15,10 @@ interface Particle {
 interface FloatText {
   x: number;
   y: number;
+  vx: number;
+  vy: number;
+  /** Numbers arc and fall under gravity; labels drift straight up. */
+  readonly arc: boolean;
   life: number;
   readonly max: number;
   readonly text: string;
@@ -31,13 +35,31 @@ interface Ring {
   readonly color: string;
 }
 
+interface Spark {
+  x: number;
+  y: number;
+  readonly vx: number;
+  readonly vy: number;
+  life: number;
+  readonly max: number;
+  readonly color: string;
+}
+
 const MAX_PARTICLES = 260;
+const MAX_SPARKS = 80;
+/** Seconds a number spends scaling up from its pop size to its rest size. */
+const POP_TIME = 0.12;
+const POP_SCALE = 1.7;
+const TEXT_GRAVITY = 260;
 
 /** Short-lived visual effects driven by game events. Runs on real time so it keeps moving during hit-stop. */
 export class Fx {
   readonly particles: Particle[] = [];
   readonly texts: FloatText[] = [];
   readonly rings: Ring[] = [];
+  readonly sparks: Spark[] = [];
+  /** Full-screen white flash, 0..1, fading on real time. */
+  flash = 0;
 
   burst(x: number, y: number, count: number, color: string, speed: number, size = 3): void {
     for (let i = 0; i < count && this.particles.length < MAX_PARTICLES; i++) {
@@ -49,7 +71,23 @@ export class Fx {
   }
 
   text(x: number, y: number, text: string, color: string, size = 15, max = 0.8): void {
-    this.texts.push({ x, y, life: max, max, text, color, size });
+    this.texts.push({ x, y, vx: 0, vy: -34, arc: false, life: max, max, text, color, size });
+  }
+
+  /** A damage number that pops in large and arcs away from the hit. */
+  number(x: number, y: number, text: string, color: string, size: number, max = 0.75): void {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    this.texts.push({ x, y, vx: side * (30 + Math.random() * 40), vy: -170 - Math.random() * 40, arc: true, life: max, max, text, color, size });
+  }
+
+  /** Short bright streaks thrown out from a hit point. */
+  spark(x: number, y: number, count: number, color: string, speed: number): void {
+    for (let i = 0; i < count && this.sparks.length < MAX_SPARKS; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = speed * (0.6 + Math.random() * 0.7);
+      const max = 0.12 + Math.random() * 0.1;
+      this.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: max, max, color });
+    }
   }
 
   ring(x: number, y: number, r: number, color: string, max = 0.35): void {
@@ -60,12 +98,13 @@ export class Fx {
     switch (ev.type) {
       case 'hit':
         this.burst(ev.x, ev.y, ev.kill ? 22 : ev.heavy ? 14 : 8, '#231a10', ev.heavy ? 260 : 180, ev.heavy ? 4 : 3);
-        this.text(ev.x, ev.y - 18, String(ev.amount), ev.heavy ? '#be281e' : '#231a10', ev.heavy ? 22 : 16);
+        this.spark(ev.x, ev.y, ev.heavy ? 10 : 6, ev.heavy ? '#ffd45a' : '#fff6d8', ev.heavy ? 520 : 400);
+        this.number(ev.x, ev.y - 18, String(ev.amount), ev.heavy ? '#be281e' : '#231a10', ev.heavy ? 24 : 17);
         if (ev.kill) this.ring(ev.x, ev.y, 34, '#231a10', 0.4);
         break;
       case 'hurt':
         this.burst(ev.x, ev.y, 12, '#be281e', 200, 3.5);
-        this.text(ev.x, ev.y - 22, `-${ev.amount}`, '#be281e', 19);
+        this.number(ev.x, ev.y - 22, `-${ev.amount}`, '#be281e', 19);
         break;
       case 'swing':
         if (ev.finisher) this.text(heroX, heroY - 68, term(ev.name), '#be281e', 18, 0.7);
@@ -103,6 +142,9 @@ export class Fx {
         this.burst(ev.x, ev.y, 24, '#be281e', 280, 4);
         break;
       case 'bossdown':
+        this.flash = 0.85;
+        this.spark(ev.x, ev.y, 40, '#fff6d8', 700);
+        this.ring(ev.x, ev.y, 200, '#efe6cf', 1.1);
         this.ring(ev.x, ev.y, 60, '#231a10', 0.6);
         this.ring(ev.x, ev.y, 120, '#e2b93f', 0.9);
         this.burst(ev.x, ev.y, 46, '#231a10', 360, 5);
@@ -145,7 +187,9 @@ export class Fx {
     for (let i = this.texts.length - 1; i >= 0; i--) {
       const t = this.texts[i]!;
       t.life -= dt;
-      t.y -= 34 * dt;
+      t.x += t.vx * dt;
+      t.y += t.vy * dt;
+      if (t.arc) t.vy += TEXT_GRAVITY * dt;
       if (t.life <= 0) this.texts.splice(i, 1);
     }
     for (let i = this.rings.length - 1; i >= 0; i--) {
@@ -153,6 +197,26 @@ export class Fx {
       r.life -= dt;
       if (r.life <= 0) this.rings.splice(i, 1);
     }
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const s = this.sparks[i]!;
+      s.life -= dt;
+      if (s.life <= 0) {
+        this.sparks.splice(i, 1);
+        continue;
+      }
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+    }
+    this.flash = Math.max(0, this.flash - dt * 2.2);
+  }
+
+  /** Screen-space overlay; call with an identity transform. */
+  drawScreen(c: CanvasRenderingContext2D, width: number, height: number): void {
+    if (this.flash <= 0) return;
+    c.globalAlpha = this.flash;
+    c.fillStyle = '#fffaf0';
+    c.fillRect(0, 0, width, height);
+    c.globalAlpha = 1;
   }
 
   draw(c: CanvasRenderingContext2D): void {
@@ -170,10 +234,23 @@ export class Fx {
       c.fillStyle = p.color;
       c.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
     }
+    c.lineCap = 'round';
+    for (const s of this.sparks) {
+      const k = s.life / s.max;
+      c.globalAlpha = k;
+      c.strokeStyle = s.color;
+      c.lineWidth = 2.5 * k + 0.5;
+      c.beginPath();
+      c.moveTo(s.x, s.y);
+      c.lineTo(s.x - s.vx * 0.035, s.y - s.vy * 0.035);
+      c.stroke();
+    }
     c.textAlign = 'center';
     for (const t of this.texts) {
       c.globalAlpha = Math.min(1, (t.life / t.max) * 2);
-      c.font = `800 ${t.size}px system-ui, sans-serif`;
+      const age = t.max - t.life;
+      const pop = t.arc && age < POP_TIME ? POP_SCALE - (POP_SCALE - 1) * (age / POP_TIME) : 1;
+      c.font = `800 ${Math.round(t.size * pop)}px system-ui, sans-serif`;
       c.lineWidth = 3.5;
       c.strokeStyle = '#efe6cf';
       c.strokeText(t.text, t.x, t.y);

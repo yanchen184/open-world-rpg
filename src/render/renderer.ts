@@ -8,6 +8,7 @@ import { CHUNK_SIZE } from '../world/terrain';
 import { chunkOf } from '../world/world';
 import { drawLair } from './bossArt';
 import { INK, PAPER, paintChunk } from './chunkArt';
+import { loadArt, onArtLoaded } from './artAssets';
 import type { Fx } from './fx';
 import { drawBolt, drawEnemy, drawPlayer, drawProp, drawTrap } from './sprites';
 import { drawStation, drawStationReach, drawTownGround } from './townArt';
@@ -78,6 +79,8 @@ export class Renderer {
     if (!c) throw new Error('Canvas 2D is not available');
     this.c = c;
     this.hatch = hatchPattern(c);
+    loadArt();
+    onArtLoaded(() => this.chunks.clear());
     this.resize();
   }
 
@@ -158,8 +161,9 @@ export class Renderer {
     for (const d of drawables) d.draw();
     for (const b of game.bolts) drawBolt(c, b);
 
-    if (p.mode !== 'dead') {
-      c.font = `700 ${__CRAZYGAMES__ ? 13 : 12}px system-ui, sans-serif`;
+    // The CrazyGames HUD already shows the hero's name, so the build leaves the world free for station labels and damage numbers.
+    if (!__CRAZYGAMES__ && p.mode !== 'dead') {
+      c.font = '700 12px system-ui, sans-serif';
       c.textAlign = 'center';
       c.lineWidth = 3;
       c.strokeStyle = PAPER;
@@ -168,6 +172,8 @@ export class Renderer {
       c.fillText(term(p.name), p.x, p.y - NAME_LIFT);
     }
     fx.draw(c);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    fx.drawScreen(c, this.canvas.width, this.canvas.height);
   }
 
   private drawGround(view: { x0: number; y0: number; x1: number; y1: number }): void {

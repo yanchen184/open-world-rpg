@@ -34,6 +34,8 @@ const SEPARATION_SPEED = 140;
 /** Hit-stop and shake when a boss falls, and when it enters its second stage. */
 const BOSS_DOWN_IMPACT = { hitstop: 0.38, shake: 18 } as const;
 const BOSS_RAGE_IMPACT = { hitstop: 0.14, shake: 10 } as const;
+/** After a boss falls and the hit-stop ends, the world runs at `rate` speed for `duration` real seconds. */
+const BOSS_DOWN_SLOWMO = { duration: 0.9, rate: 0.3 } as const;
 /** Knockback a boss still takes, as a fraction. */
 const BOSS_KNOCKBACK = 0.1;
 
@@ -46,6 +48,8 @@ export class Game {
   readonly litCampfires = new Set<string>();
   time = 0;
   hitstop = 0;
+  /** Real seconds of slow motion left. */
+  slowmo = 0;
   shake = 0;
   biome: Biome;
   private events: GameEvent[] = [];
@@ -98,6 +102,10 @@ export class Game {
 
   step(input: Input, frameDt: number): void {
     let remaining = Math.min(frameDt, 0.25);
+    if (this.slowmo > 0 && this.hitstop <= 0) {
+      this.slowmo = Math.max(0, this.slowmo - remaining);
+      remaining *= BOSS_DOWN_SLOWMO.rate;
+    }
     let first = true;
     while (remaining > 1e-6) {
       const dt = Math.min(remaining, MAX_STEP);
@@ -333,6 +341,7 @@ export class Game {
     const item = this.bag.includes(drop) ? null : drop;
     if (item) this.takeItem(item);
     this.impact(BOSS_DOWN_IMPACT.hitstop, BOSS_DOWN_IMPACT.shake);
+    this.slowmo = BOSS_DOWN_SLOWMO.duration;
     this.events.push({ type: 'bossdown', kind, x: e.x, y: e.y, gold, item });
   }
 
