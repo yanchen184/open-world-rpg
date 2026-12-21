@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seedFromString } from '../src/core/rng';
 import { biomeAt, findSpawn, type Biome } from '../src/world/terrain';
+import { World } from '../src/world/world';
 import { Game } from '../src/game/game';
 
 describe('world generation', () => {
@@ -28,6 +29,14 @@ describe('world generation', () => {
     for (let dx = -6000; dx <= 6000; dx += 200) for (let dy = -6000; dy <= 6000; dy += 200) found.add(biomeAt(x + dx, y + dy, seed));
     found.delete('water');
     expect(found.size).toBeGreaterThanOrEqual(2);
+  });
+
+  it('starts the hero with no tree or rock within reach', () => {
+    for (const seed of [1, 2, 3, 99, 12345, 2911302932]) {
+      const { x, y } = findSpawn(seed);
+      const world = new World(seed);
+      expect(world.propsNear(x, y, 60).filter((p) => p.r > 0 && Math.hypot(p.x - x, p.y - y) < 60 + p.r)).toEqual([]);
+    }
   });
 
   it('starts the hero on land', () => {
