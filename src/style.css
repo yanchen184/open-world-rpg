@@ -57,13 +57,17 @@ h1 { margin: 0; font-size: 40px; letter-spacing: 0.3em; text-indent: 0.3em; }
 h2 { margin: 0 0 12px; letter-spacing: 0.2em; }
 .lede { margin: 8px 0 16px; font-size: 15px; }
 .heroes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.hero { position: relative; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper-2); padding: 8px 4px 10px; min-height: 140px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.hero canvas { width: 56px; height: 56px; }
-.hero .hn { font-weight: 700; font-size: 17px; }
-.hero .hr { font-size: 12px; }
-.hero .lock { font-size: 11px; color: var(--red); font-weight: 700; }
+.hero { position: relative; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper-2); padding: 6px 8px 10px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
+.hero canvas { width: 72px; height: 72px; align-self: center; }
+.hero .hh { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.hero .hn { font-weight: 700; font-size: 18px; }
+.hero .hr { font-size: 12px; line-height: 1.3; }
+.hero .hstats { display: grid; grid-template-columns: 1fr; gap: 3px; margin-top: 4px; }
+.hero .stat { display: grid; grid-template-columns: 2.4em 1fr 1.4em; align-items: center; gap: 4px; font-size: 12px; }
+.hero .sb { height: 8px; border: 1.5px solid var(--ink); border-radius: 4px; background: linear-gradient(90deg, var(--ink) calc(var(--v) * 100%), transparent 0); }
+.hero .sv { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .hero.selected { background: var(--paper); outline: 3px solid var(--red); outline-offset: 2px; }
-.hero.locked { opacity: 0.7; }
+.hero.selected .sb { background: linear-gradient(90deg, var(--red) calc(var(--v) * 100%), transparent 0); }
 .note { min-height: 1.4em; font-size: 14px; margin: 10px 0; }
 .row { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
 .row input { font-family: inherit; font-size: 16px; padding: 8px 10px; width: 12em; border: 2px solid var(--ink); background: #fff8e6; border-radius: 4px; }
@@ -80,7 +84,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outl
   h1 { font-size: 30px; }
   .sheet { padding: 16px 14px; }
   .heroes { grid-template-columns: repeat(2, 1fr); }
-  .hero { min-height: 120px; }
+  .hero canvas { width: 60px; height: 60px; }
   .banner { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {

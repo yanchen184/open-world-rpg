@@ -1,9 +1,8 @@
-import { HEROES, type SwingDef } from './defs';
+import { HEROES, heroMaxHp, heroSpeed, type SwingDef } from './defs';
 import type { Input, Player } from './state';
 import type { World } from '../world/world';
 
 export function createPlayer(hero: Player['hero'], name: string, x: number, y: number): Player {
-  const def = HEROES[hero];
   return {
     hero,
     name,
@@ -12,8 +11,8 @@ export function createPlayer(hero: Player['hero'], name: string, x: number, y: n
     r: 11,
     facing: 0,
     mode: 'free',
-    hp: def.maxHp,
-    maxHp: def.maxHp,
+    hp: heroMaxHp(hero),
+    maxHp: heroMaxHp(hero),
     level: 1,
     xp: 0,
     comboStep: 0,
@@ -30,6 +29,7 @@ export function createPlayer(hero: Player['hero'], name: string, x: number, y: n
     respawnX: x,
     respawnY: y,
     stride: 0,
+    moving: false,
   };
 }
 
@@ -103,7 +103,7 @@ export function updatePlayer(p: Player, input: Input, dt: number, world: World, 
         speed = s.lunge / lungeTime;
         angle = p.facing;
       } else if (moveAngle !== null) {
-        speed = def.speed * 0.25 * Math.min(1, moveLen);
+        speed = heroSpeed(p.hero) * 0.25 * Math.min(1, moveLen);
         angle = moveAngle;
       }
       if (!p.swingResolved && p.modeTime >= s.activeAt) {
@@ -119,13 +119,14 @@ export function updatePlayer(p: Player, input: Input, dt: number, world: World, 
       }
     }
   } else if (moveAngle !== null) {
-    speed = def.speed * Math.min(1, moveLen);
+    speed = heroSpeed(p.hero) * Math.min(1, moveLen);
     p.facing = moveAngle;
     if (p.comboWindow === 0) p.comboStep = 0;
   } else if (p.comboWindow === 0) {
     p.comboStep = 0;
   }
 
+  p.moving = speed > 0 && p.mode === 'free';
   if (speed > 0) {
     const before = { x: p.x, y: p.y };
     const next = world.move(p.x, p.y, Math.cos(angle) * speed * dt, Math.sin(angle) * speed * dt, p.r);

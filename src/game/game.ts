@@ -1,14 +1,21 @@
+import { angleDiff } from '../core/math';
 import { BIOME_NAME, findSpawn, type Biome } from '../world/terrain';
 import { World } from '../world/world';
 import {
   DEATH_XP_KEEP, ENEMIES, HEROES, HP_PER_LEVEL, powerAt, REGEN_DELAY, REGEN_RATE,
-  RESPAWN_DELAY, RESPAWN_IFRAMES, scaleXp, xpToNext, type HeroId,
+  RESPAWN_DELAY, RESPAWN_IFRAMES, scaleXp, TRAP, xpToNext, type EnemyKind, type HeroId, type SwingDef,
 } from './defs';
-import { updateEnemy } from './enemy';
+import { createEnemy, stunEnemy, updateEnemy } from './enemy';
+import { stepBolts, stepTraps } from './projectiles';
 import { createPlayer, currentSwing, updatePlayer } from './player';
 import { inArc } from './shapes';
 import { Spawner } from './spawner';
-import type { Enemy, GameEvent, Input, Player, Stats } from './state';
+import type { Bolt, Enemy, GameEvent, Input, Player, Stats, Trap } from './state';
+
+export interface GameOptions {
+  /** Fill the world with monsters as the hero explores. Off for scripted arenas. */
+  readonly spawn: boolean;
+}
 
 /** Auto-aim picks the nearest monster within this distance when the player gives no aim. */
 const AUTO_AIM_RANGE = 170;
@@ -26,7 +33,7 @@ export class Game {
   readonly world: World;
   readonly player: Player;
   readonly spawner: Spawner;
-  readonly stats: Stats = { kills: 0, deaths: 0, hitsLanded: 0, hitsTaken: 0, evades: 0, distance: 0, levelUps: 0 };
+  readonly stats: Stats = { kills: 0, deaths: 0, hitsLanded: 0, hitsTaken: 0, evades: 0, distance: 0, levelUps: 0, damageTaken: 0, blocked: 0 };
   readonly origin: { readonly x: number; readonly y: number };
   readonly litCampfires = new Set<string>();
   time = 0;
@@ -35,14 +42,25 @@ export class Game {
   biome: Biome;
   private events: GameEvent[] = [];
   private spawnerClock = 0;
+  private nextShotId = 1;
+  private nextArenaId = 1_000_000;
+  bolts: Bolt[] = [];
+  traps: Trap[] = [];
 
-  constructor(readonly seed: number, hero: HeroId) {
+  constructor(readonly seed: number, hero: HeroId, readonly options: GameOptions = { spawn: true }) {
     this.world = new World(seed);
     this.origin = findSpawn(seed);
     this.player = createPlayer(hero, HEROES[hero].name, this.origin.x, this.origin.y);
     this.spawner = new Spawner(seed, this.origin.x, this.origin.y);
     this.biome = this.world.biome(this.origin.x, this.origin.y);
-    this.spawner.update(this.world, this.player.x, this.player.y, 0);
+    if (options.spawn) this.spawner.update(this.world, this.player.x, this.player.y, 0);
+  }
+
+  /** Puts a monster at a fixed spot (arenas and tests). */
+  addEnemy(kind: EnemyKind, level: number, x: number, y: number): Enemy {
+    const e = createEnemy(this.nextArenaId++, `arena-${this.nextArenaId}`, kind, level, x, y);
+    this.spawner.enemies.push(e);
+    return e;
   }
 
   get enemies(): readonly Enemy[] {
@@ -84,15 +102,17 @@ export class Game {
     if (signals.dodged) this.events.push({ type: 'dodge' });
     if (signals.swingStarted) {
       const s = currentSwing(p);
-      if (s) this.events.push({ type: 'swing', step: p.comboStep, name: s.name });
+      if (s) this.events.push({ type: 'swing', step: p.comboStep, finisher: p.comboStep === HEROES[p.hero].combo.length - 1, name: s.name });
     }
     if (signals.swingActive) this.resolveSwing();
+
+    this.stepShots(dt);
 
     for (const e of this.spawner.enemies) {
       const before = this.events.length;
       const result = updateEnemy(e, p, dt, this.world, this.events);
       for (let i = before; i < this.events.length; i++) if (this.events[i]?.type === 'evade') this.stats.evades++;
-      if (result.damage > 0) this.hurtPlayer(result.damage);
+      if (result.damage > 0) this.hurtPlayer(result.damage, e.x, e.y);
     }
 
     this.separateEnemies(dt);
@@ -107,7 +127,7 @@ export class Game {
     }
 
     this.spawnerClock -= dt;
-    if (this.spawnerClock <= 0) {
+    if (this.options.spawn && this.spawnerClock <= 0) {
       this.spawnerClock = SPAWNER_INTERVAL;
       this.spawner.update(this.world, p.x, p.y, this.time);
       this.world.evictFar(p.x, p.y);
@@ -143,7 +163,8 @@ export class Game {
   private autoAim(): number | null {
     const p = this.player;
     let best: Enemy | null = null;
-    let bestD = AUTO_AIM_RANGE;
+    const first = HEROES[p.hero].combo[0];
+    let bestD = first?.kind === 'shot' ? first.reach * 0.9 : AUTO_AIM_RANGE;
     for (const e of this.spawner.enemies) {
       if (e.mode === 'dead') continue;
       const d = Math.hypot(e.x - p.x, e.y - p.y) - ENEMIES[e.kind].radius;
@@ -160,30 +181,78 @@ export class Game {
     const s = currentSwing(p);
     if (!s) return;
     const damage = Math.round(s.damage * powerAt(p.level));
+    if (s.kind === 'shot') {
+      this.bolts.push({
+        id: this.nextShotId++, x: p.x + Math.cos(p.facing) * (p.r + 4), y: p.y + Math.sin(p.facing) * (p.r + 4),
+        angle: p.facing, range: s.reach, damage, knockback: s.knockback, hitstop: s.hitstop, shake: s.shake,
+      });
+      this.events.push({ type: 'shot', x: p.x, y: p.y, angle: p.facing });
+      return;
+    }
+    if (s.kind === 'trap') {
+      this.placeTrap(s, damage);
+      return;
+    }
     const heavy = p.comboStep === HEROES[p.hero].combo.length - 1;
     let connected = false;
     for (const e of this.spawner.enemies) {
       if (e.mode === 'dead') continue;
-      const r = ENEMIES[e.kind].radius;
-      if (!inArc(p.x, p.y, p.facing, s.reach, s.arc, e.x, e.y, r)) continue;
+      if (!inArc(p.x, p.y, p.facing, s.reach, s.arc, e.x, e.y, ENEMIES[e.kind].radius)) continue;
       connected = true;
-      e.hp -= damage;
-      e.flash = 0.12;
-      const away = Math.atan2(e.y - p.y, e.x - p.x);
-      // Monsters mid-attack are committed: they flinch but are not pushed off their telegraph.
-      const push = e.mode === 'windup' || e.mode === 'act' ? s.knockback * 0.25 : s.knockback;
-      e.vx = Math.cos(away) * push * 6;
-      e.vy = Math.sin(away) * push * 6;
-      const kill = e.hp <= 0;
-      this.stats.hitsLanded++;
-      this.events.push({ type: 'hit', x: e.x, y: e.y, amount: damage, heavy, kill });
-      if (kill) this.killEnemy(e);
-      else if (e.mode === 'idle') e.mode = 'chase';
+      this.damageEnemy(e, damage, s.knockback, p.x, p.y, heavy, s.stun);
     }
-    if (connected) {
-      this.hitstop = Math.max(this.hitstop, s.hitstop);
-      this.shake = Math.max(this.shake, s.shake);
+    if (connected) this.impact(s.hitstop, s.shake);
+  }
+
+  private placeTrap(s: SwingDef, damage: number): void {
+    const p = this.player;
+    const spot = this.world.move(p.x, p.y, Math.cos(p.facing) * s.reach, Math.sin(p.facing) * s.reach, 6);
+    const trap: Trap = { id: this.nextShotId++, x: spot.x, y: spot.y, r: TRAP.radius, life: TRAP.life, damage, stun: s.stun, hitstop: s.hitstop, shake: s.shake };
+    this.traps = [...this.traps, trap].slice(-TRAP.max);
+    this.events.push({ type: 'trapset', x: trap.x, y: trap.y });
+  }
+
+  private stepShots(dt: number): void {
+    const bolts = stepBolts(this.bolts, this.spawner.enemies, dt, this.world);
+    this.bolts = bolts.kept;
+    for (const { bolt, enemy } of bolts.hits) {
+      if (enemy.mode === 'dead') continue;
+      this.damageEnemy(enemy, bolt.damage, bolt.knockback, bolt.x - Math.cos(bolt.angle) * 40, bolt.y - Math.sin(bolt.angle) * 40, false, 0);
+      this.impact(bolt.hitstop, bolt.shake);
     }
+    const traps = stepTraps(this.traps, this.spawner.enemies, dt);
+    this.traps = traps.kept;
+    for (const { trap, enemy } of traps.sprung) {
+      if (enemy.mode === 'dead') continue;
+      this.events.push({ type: 'snare', x: trap.x, y: trap.y });
+      this.damageEnemy(enemy, trap.damage, 0, trap.x, trap.y, true, trap.stun);
+      this.impact(trap.hitstop, trap.shake);
+    }
+  }
+
+  private impact(hitstop: number, shake: number): void {
+    this.hitstop = Math.max(this.hitstop, hitstop);
+    this.shake = Math.max(this.shake, shake);
+  }
+
+  /** Applies one hit from a point; pushes the monster away from it. */
+  private damageEnemy(e: Enemy, damage: number, knockback: number, fromX: number, fromY: number, heavy: boolean, stun: number): void {
+    e.hp -= damage;
+    e.flash = 0.12;
+    const away = Math.atan2(e.y - fromY, e.x - fromX);
+    // Monsters mid-attack are committed: they flinch but are not pushed off their telegraph.
+    const push = (e.mode === 'windup' || e.mode === 'act') && stun <= 0 ? knockback * 0.25 : knockback;
+    e.vx = Math.cos(away) * push * 6;
+    e.vy = Math.sin(away) * push * 6;
+    const kill = e.hp <= 0;
+    this.stats.hitsLanded++;
+    this.events.push({ type: 'hit', x: e.x, y: e.y, amount: damage, heavy, kill });
+    if (kill) {
+      this.killEnemy(e);
+      return;
+    }
+    if (stunEnemy(e, stun)) this.events.push({ type: 'stun', x: e.x, y: e.y });
+    if (e.mode === 'idle') e.mode = 'chase';
   }
 
   private killEnemy(e: Enemy): void {
@@ -211,9 +280,19 @@ export class Game {
     }
   }
 
-  private hurtPlayer(amount: number): void {
+  /** Damage from a monster at (fromX, fromY). A shield facing it soaks most of the hit. */
+  private hurtPlayer(raw: number, fromX: number, fromY: number): void {
     const p = this.player;
     if (p.mode === 'dead') return;
+    const guard = HEROES[p.hero].guard;
+    const facingIt = Math.abs(angleDiff(Math.atan2(fromY - p.y, fromX - p.x), p.facing)) <= (guard?.arc ?? 0) / 2;
+    const blocked = guard !== null && p.mode === 'free' && facingIt;
+    const amount = blocked ? Math.max(1, Math.round(raw * guard.keep)) : raw;
+    if (blocked) {
+      this.stats.blocked++;
+      this.events.push({ type: 'block', x: p.x, y: p.y, amount: raw - amount });
+    }
+    this.stats.damageTaken += Math.min(p.hp, amount);
     p.hp = Math.max(0, p.hp - amount);
     p.iframes = HURT_IFRAMES;
     p.hurtFlash = 0.25;
@@ -244,6 +323,7 @@ export class Game {
         p.hp = p.maxHp;
         p.xp = Math.floor(p.xp * DEATH_XP_KEEP);
         p.iframes = RESPAWN_IFRAMES;
+        this.bolts = [];
         // Monsters that were mid-attack drop their telegraphs so the hero does not respawn into one.
         for (const e of this.spawner.enemies) {
           if (e.mode === 'dead') continue;

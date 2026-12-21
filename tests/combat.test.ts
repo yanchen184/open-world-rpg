@@ -72,7 +72,7 @@ function duel(kind: EnemyKind, onWarn: (p: ReturnType<typeof createPlayer>) => v
   return { warned, damage, hitWhileUnwarned };
 }
 
-describe.each<EnemyKind>(['thornback', 'shellcrab', 'mistcap'])('%s', (kind) => {
+describe.each<EnemyKind>(['thornback', 'shellcrab', 'mistcap', 'scorpion', 'frostwolf'])('%s', (kind) => {
   it('always warns before it hurts, and hits a hero who stays', () => {
     const r = duel(kind, () => {});
     expect(r.warned).toBe(true);

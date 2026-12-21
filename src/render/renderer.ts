@@ -7,7 +7,10 @@ import { CHUNK_SIZE } from '../world/terrain';
 import { chunkOf } from '../world/world';
 import { INK, PAPER, paintChunk } from './chunkArt';
 import type { Fx } from './fx';
-import { drawEnemy, drawPlayer, drawProp } from './sprites';
+import { drawBolt, drawEnemy, drawPlayer, drawProp, drawTrap } from './sprites';
+
+/** Height of the hero's name tag above the feet, clear of the tallest hat. */
+const NAME_LIFT = 48;
 
 /** New chunk paintings allowed per frame, so walking into new land never stalls a frame for long. */
 const PAINTS_PER_FRAME = 2;
@@ -34,6 +37,10 @@ function shapePath(c: CanvasRenderingContext2D, s: Shape, scale: number): void {
   c.beginPath();
   if (s.kind === 'circle') {
     c.arc(s.x, s.y, s.r * scale, 0, Math.PI * 2);
+  } else if (s.kind === 'sector') {
+    c.moveTo(s.x, s.y);
+    c.arc(s.x, s.y, s.r * scale, s.angle - s.arc / 2, s.angle + s.arc / 2);
+    c.closePath();
   } else {
     const cos = Math.cos(s.angle);
     const sin = Math.sin(s.angle);
@@ -106,6 +113,7 @@ export class Renderer {
     const view = { x0: this.camX - halfW, y0: this.camY - halfH, x1: this.camX + halfW, y1: this.camY + halfH };
     this.drawGround(view);
     this.drawTelegraphs(game.enemies);
+    for (const t of game.traps) drawTrap(c, t, time);
 
     const props = game.world.propsNear(this.camX, this.camY, Math.max(halfW, halfH) + 24)
       .filter((pr) => pr.x > view.x0 && pr.x < view.x1 && pr.y > view.y0 && pr.y < view.y1);
@@ -118,15 +126,16 @@ export class Renderer {
     drawables.push({ y: p.y, draw: () => drawPlayer(c, p, time) });
     drawables.sort((a, b) => a.y - b.y);
     for (const d of drawables) d.draw();
+    for (const b of game.bolts) drawBolt(c, b);
 
     if (p.mode !== 'dead') {
       c.font = '700 12px system-ui, sans-serif';
       c.textAlign = 'center';
       c.lineWidth = 3;
       c.strokeStyle = PAPER;
-      c.strokeText(p.name, p.x, p.y - 22);
+      c.strokeText(p.name, p.x, p.y - NAME_LIFT);
       c.fillStyle = INK;
-      c.fillText(p.name, p.x, p.y - 22);
+      c.fillText(p.name, p.x, p.y - NAME_LIFT);
     }
     fx.draw(c);
   }

@@ -31,8 +31,6 @@ interface Ring {
 }
 
 const MAX_PARTICLES = 260;
-/** Combo index (0-based) from which a swing shows its name. */
-const FINISHER_STEP = 2;
 
 /** Short-lived visual effects driven by game events. Runs on real time so it keeps moving during hit-stop. */
 export class Fx {
@@ -69,7 +67,25 @@ export class Fx {
         this.text(ev.x, ev.y - 22, `-${ev.amount}`, '#be281e', 19);
         break;
       case 'swing':
-        if (ev.step >= FINISHER_STEP) this.text(heroX, heroY - 52, ev.name, '#be281e', 18, 0.7);
+        if (ev.finisher) this.text(heroX, heroY - 68, ev.name, '#be281e', 18, 0.7);
+        break;
+      case 'block':
+        this.ring(ev.x, ev.y, 26, '#2f5d8f', 0.25);
+        this.burst(ev.x, ev.y, 8, '#e8d36a', 160, 2.5);
+        this.text(ev.x, ev.y - 30, `擋下 -${ev.amount}`, '#2f5d8f', 16, 0.8);
+        break;
+      case 'shot':
+        this.burst(ev.x + Math.cos(ev.angle) * 16, ev.y + Math.sin(ev.angle) * 16, 3, '#231a10', 90, 2);
+        break;
+      case 'trapset':
+        this.ring(ev.x, ev.y, 30, '#6b3f8f', 0.3);
+        break;
+      case 'snare':
+        this.ring(ev.x, ev.y, 36, '#6b3f8f', 0.4);
+        this.text(ev.x, ev.y - 30, '絆住！', '#6b3f8f', 17, 0.9);
+        break;
+      case 'stun':
+        this.text(ev.x, ev.y - 40, '暈眩', '#c27a2c', 14, 0.8);
         break;
       case 'evade':
         this.text(ev.x, ev.y - 26, '閃過', '#2f5d8f', 15, 0.7);
@@ -83,7 +99,7 @@ export class Fx {
         break;
       case 'levelup':
         this.ring(heroX, heroY, 60, '#ff8a3d', 0.6);
-        this.text(heroX, heroY - 44, `升級！Lv ${ev.level}`, '#ff8a3d', 22, 1.4);
+        this.text(heroX, heroY - 70, `升級！Lv ${ev.level}`, '#ff8a3d', 22, 1.4);
         break;
       case 'campfire':
         this.ring(heroX, heroY, 50, '#e0782a', 0.5);

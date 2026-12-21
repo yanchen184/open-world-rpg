@@ -31,7 +31,12 @@ export class Sound {
 
   play(ev: GameEvent): void {
     switch (ev.type) {
-      case 'swing': this.whoosh(ev.step === 2 ? 0.16 : 0.09, ev.step === 2 ? 900 : 1600, ev.step === 2 ? 0.5 : 0.3); break;
+      case 'swing': this.whoosh(ev.finisher ? 0.16 : 0.09, ev.finisher ? 900 : 1600, ev.finisher ? 0.5 : 0.3); break;
+      case 'shot': this.tone('square', 1400, 500, 0.06, 0.16); break;
+      case 'trapset': this.tone('triangle', 520, 300, 0.1, 0.2); break;
+      case 'snare': this.tone('square', 260, 160, 0.16, 0.3); break;
+      case 'block': this.tone('square', 620, 420, 0.08, 0.32); break;
+      case 'stun': this.tone('sine', 1200, 900, 0.18, 0.14); break;
       case 'hit':
         this.tone('square', ev.heavy ? 150 : 240, ev.heavy ? 60 : 110, 0.09, ev.heavy ? 0.5 : 0.32);
         this.whoosh(0.06, 2600, ev.heavy ? 0.45 : 0.25);

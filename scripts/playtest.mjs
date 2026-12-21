@@ -1,18 +1,19 @@
 // Scripted playtest: a bot plays for a fixed time at a given viewport and reports errors, fps and stats.
-// Usage: node scripts/playtest.mjs <url> <outDir> <width> <height> <seconds> [video]
-import { chromium } from '@playwright/test';
+// Usage: node scripts/playtest.mjs <url> <outDir> <width> <height> <seconds> [hero] [chromium|webkit] [video]
+import { chromium, webkit } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-const [url, outDir, wArg, hArg, secArg, videoArg] = process.argv.slice(2);
+const [url, outDir, wArg, hArg, secArg, heroArg = 'baobo', engineArg = 'chromium', videoArg] = process.argv.slice(2);
 const width = Number(wArg);
 const height = Number(hArg);
 const seconds = Number(secArg);
 const touch = width < 600;
-const label = `${width}x${height}`;
+const label = `${engineArg}-${width}-${heroArg}`;
+const ranged = heroArg === 'jimmy';
 mkdirSync(outDir, { recursive: true });
 
-const browser = await chromium.launch();
+const browser = await (engineArg === 'webkit' ? webkit : chromium).launch();
 const context = await browser.newContext({
   viewport: { width, height },
   hasTouch: touch,
@@ -28,11 +29,14 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.
 await page.goto(url);
 await page.waitForFunction(() => window.__rpg !== undefined);
 await page.waitForTimeout(800);
+const heroCard = page.locator(`.hero[data-hero="${heroArg}"]`);
+if (touch) await heroCard.tap(); else await heroCard.click();
+await page.waitForTimeout(700);
 await page.screenshot({ path: path.join(outDir, `${label}-01-title.png`) });
 if (touch) await page.tap('#btn-start'); else await page.click('#btn-start');
 await page.waitForFunction(() => window.__rpg.running);
 
-const cdp = touch ? await context.newCDPSession(page) : null;
+const cdp = touch && engineArg === 'chromium' ? await context.newCDPSession(page) : null;
 const stickBase = { x: Math.round(width * 0.25), y: Math.round(height * 0.72) };
 const attackBox = touch ? await page.locator('#btn-attack').boundingBox() : null;
 const dodgeBox = touch ? await page.locator('#btn-dodge').boundingBox() : null;
@@ -58,6 +62,7 @@ async function stick(dx, dy) {
 }
 
 async function tapButton(box) {
+  if (!cdp) { const c = centre(box); await page.touchscreen.tap(c.x, c.y); return; }
   const p = { ...centre(box), id: 2 };
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touchPoints(p) });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: touchPoints() });
@@ -74,7 +79,7 @@ async function keys(dx, dy) {
   for (const k of want) if (!held.has(k)) { await page.keyboard.down(k); held.add(k); }
 }
 
-const move = (dx, dy) => (touch ? stick(dx, dy) : keys(dx, dy));
+const move = (dx, dy) => (cdp ? stick(dx, dy) : keys(dx, dy));
 const attack = () => (touch ? tapButton(attackBox) : page.keyboard.press('KeyJ'));
 const dodge = () => (touch ? tapButton(dodgeBox) : page.keyboard.press('Space'));
 
@@ -84,7 +89,7 @@ let wanderAt = 0;
 let shots = 0;
 let lastPos = null;
 let lastPosAt = 0;
-const shotTimes = [20, 75, 130];
+const shotTimes = [0.15, 0.5, 0.8].map((f) => f * seconds);
 while (Date.now() - start < seconds * 1000) {
   const t = (Date.now() - start) / 1000;
   if (shots < shotTimes.length && t >= shotTimes[shots]) {
@@ -99,7 +104,7 @@ while (Date.now() - start < seconds * 1000) {
   if (danger && escape !== null) {
     await move(Math.cos(escape), Math.sin(escape));
     if (Math.random() < 0.3) await dodge();
-  } else if (nearest && nearest.d < 64) {
+  } else if (nearest && nearest.d < (ranged ? 240 : 64)) {
     await move(0, 0);
     await attack();
   } else if (nearest && nearest.d < 420 && s.hp > s.maxHp * 0.25) {
@@ -122,13 +127,14 @@ await page.waitForTimeout(300);
 await page.screenshot({ path: path.join(outDir, `${label}-06-pause.png`) });
 
 const result = await page.evaluate(() => ({
-  fpsSamples: window.__rpg.fpsSamples, stats: window.__rpg.stats, player: window.__rpg.player, biome: window.__rpg.biome,
+  fpsSamples: window.__rpg.fpsSamples, projectiles: window.__rpg.projectiles, stats: window.__rpg.stats, player: window.__rpg.player, biome: window.__rpg.biome,
 }));
 const fps = result.fpsSamples;
 const sorted = [...fps].sort((a, b) => a - b);
 const report = {
   viewport: label, seconds, touch, errors,
   fps: { avg: +(fps.reduce((a, b) => a + b, 0) / fps.length).toFixed(1), min: sorted[0], p5: sorted[Math.floor(sorted.length * 0.05)], samples: fps.length },
+  hero: result.player.hero, browser: engineArg, projectiles: result.projectiles,
   stats: result.stats, player: { level: result.player.level, hp: Math.round(result.player.hp), maxHp: result.player.maxHp }, biome: result.biome,
 };
 writeFileSync(path.join(outDir, `${label}-report.json`), JSON.stringify(report, null, 2));

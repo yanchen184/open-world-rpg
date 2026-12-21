@@ -3,11 +3,14 @@ import { angleDiff } from '../core/math';
 export type Shape =
   | { readonly kind: 'circle'; readonly x: number; readonly y: number; readonly r: number }
   /** A lane starting at (x, y), pointing at `angle`, `length` long and `width` wide. */
-  | { readonly kind: 'lane'; readonly x: number; readonly y: number; readonly angle: number; readonly length: number; readonly width: number };
+  | { readonly kind: 'lane'; readonly x: number; readonly y: number; readonly angle: number; readonly length: number; readonly width: number }
+  /** A wedge from (x, y) facing `angle`, `arc` wide, out to `r`. */
+  | { readonly kind: 'sector'; readonly x: number; readonly y: number; readonly angle: number; readonly arc: number; readonly r: number };
 
 /** True when a circle of radius `r` at (px, py) overlaps the shape. */
 export function circleHitsShape(px: number, py: number, r: number, s: Shape): boolean {
   if (s.kind === 'circle') return Math.hypot(px - s.x, py - s.y) <= s.r + r;
+  if (s.kind === 'sector') return inArc(s.x, s.y, s.angle, s.r, s.arc, px, py, r);
   const cos = Math.cos(s.angle);
   const sin = Math.sin(s.angle);
   const dx = px - s.x;

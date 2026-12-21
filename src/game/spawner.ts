@@ -8,8 +8,8 @@ import type { Enemy } from './state';
 /** Monster mix per land biome: [kind, weight]. */
 const MIX: Readonly<Record<Exclude<Biome, 'water'>, readonly (readonly [EnemyKind, number])[]>> = {
   meadow: [['thornback', 0.5], ['mistcap', 0.5]],
-  dunes: [['shellcrab', 0.55], ['thornback', 0.45]],
-  frost: [['shellcrab', 0.4], ['mistcap', 0.6]],
+  dunes: [['scorpion', 0.5], ['shellcrab', 0.3], ['thornback', 0.2]],
+  frost: [['frostwolf', 0.5], ['shellcrab', 0.25], ['mistcap', 0.25]],
 };
 
 /** No monsters this close to the world spawn point. */

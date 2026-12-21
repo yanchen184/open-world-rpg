@@ -1,6 +1,6 @@
 import { hash3 } from '../core/rng';
 import type { World } from '../world/world';
-import { BURST_RADIUS, CHARGE, ENEMIES, MISTCAP_BAND, SLAM_RADIUS, scaleDamage, scaleHp, type EnemyKind } from './defs';
+import { BURST_RADIUS, CHARGE, ENEMIES, LEAP, MISTCAP_BAND, SLAM_RADIUS, SWEEP, scaleDamage, scaleHp, type EnemyKind } from './defs';
 import { circleHitsShape, type Shape } from './shapes';
 import type { Enemy, GameEvent, Player } from './state';
 
@@ -10,6 +10,8 @@ const ACT_TIME: Readonly<Record<EnemyKind, number>> = {
   thornback: CHARGE.length / CHARGE.speed,
   shellcrab: 0.16,
   mistcap: 0.16,
+  scorpion: 0.16,
+  frostwolf: LEAP.time,
 };
 /** A hero this close to a telegraph when it resolves without being hit counts as an evade. */
 const EVADE_MARGIN = 46;
@@ -26,6 +28,9 @@ export function createEnemy(id: number, slot: string, kind: EnemyKind, level: nu
     vx: 0, vy: 0, flash: 0, landed: false,
     cooldown: 0.6 + hash3(id, 3, 0, 0) * 0.8,
     deadTime: 0,
+    stun: 0,
+    leapX: x,
+    leapY: y,
   };
 }
 
@@ -52,6 +57,12 @@ function startWindup(e: Enemy, p: Player): void {
     e.telegraph = { kind: 'lane', x: e.x, y: e.y, angle: e.dir, length: CHARGE.length + def.radius, width: CHARGE.width };
   } else if (e.kind === 'shellcrab') {
     e.telegraph = { kind: 'circle', x: e.x, y: e.y, r: SLAM_RADIUS_FOR(e) };
+  } else if (e.kind === 'scorpion') {
+    e.dir = Math.atan2(p.y - e.y, p.x - e.x);
+    e.telegraph = { kind: 'sector', x: e.x, y: e.y, angle: e.dir, arc: SWEEP.arc, r: SWEEP.reach };
+  } else if (e.kind === 'frostwolf') {
+    e.dir = Math.atan2(p.y - e.y, p.x - e.x);
+    e.telegraph = { kind: 'circle', x: p.x, y: p.y, r: LEAP.radius };
   } else {
     e.telegraph = { kind: 'circle', x: p.x, y: p.y, r: BURST_RADIUS };
   }
@@ -153,6 +164,29 @@ function updateCharge(e: Enemy, p: Player, dt: number, world: World, events: Gam
   return NO_HIT;
 }
 
+/** Wolf flies from where the leap started to the marked circle's centre. */
+function updateLeap(e: Enemy, world: World): void {
+  const s = e.telegraph;
+  if (!s || s.kind !== 'circle') return;
+  const t = Math.min(1, e.modeTime / LEAP.time);
+  const tx = e.leapX + (s.x - e.leapX) * t;
+  const ty = e.leapY + (s.y - e.leapY) * t;
+  const next = world.move(e.x, e.y, tx - e.x, ty - e.y, ENEMIES[e.kind].radius);
+  e.x = next.x;
+  e.y = next.y;
+}
+
+/** Freezes a monster; an attack it was winding up or performing is cancelled. */
+export function stunEnemy(e: Enemy, seconds: number): boolean {
+  if (e.mode === 'dead' || seconds <= 0) return false;
+  e.stun = Math.max(e.stun, seconds);
+  if (e.mode === 'windup' || e.mode === 'act') {
+    e.telegraph = null;
+    setMode(e, 'recover');
+  }
+  return true;
+}
+
 /** Advances one monster. Pushes telegraph / evade / slam events; returns damage dealt to the hero. */
 export function updateEnemy(e: Enemy, p: Player, dt: number, world: World, events: GameEvent[]): EnemyResult {
   const def = ENEMIES[e.kind];
@@ -171,6 +205,11 @@ export function updateEnemy(e: Enemy, p: Player, dt: number, world: World, event
     e.vx = Math.abs(e.vx * k) < 2 ? 0 : e.vx * k;
     e.vy = Math.abs(e.vy * k) < 2 ? 0 : e.vy * k;
   }
+  if (e.stun > 0) {
+    e.stun = Math.max(0, e.stun - dt);
+    e.modeTime = Math.min(e.modeTime, 0);
+    return NO_HIT;
+  }
   switch (e.mode) {
     case 'idle':
       updateIdle(e, p, dt, world);
@@ -183,14 +222,19 @@ export function updateEnemy(e: Enemy, p: Player, dt: number, world: World, event
         // The lane follows the body if knockback moved it, but the direction stays locked.
         e.telegraph = { ...e.telegraph, x: e.x, y: e.y };
       }
+      if (e.kind === 'scorpion' && e.telegraph?.kind === 'sector') e.telegraph = { ...e.telegraph, x: e.x, y: e.y };
       if (e.modeTime >= def.windup) {
         setMode(e, 'act');
-        if (e.kind !== 'thornback') return resolveArea(e, p, events);
+        e.leapX = e.x;
+        e.leapY = e.y;
+        if (e.kind !== 'thornback' && e.kind !== 'frostwolf') return resolveArea(e, p, events);
       }
       return NO_HIT;
     case 'act': {
-      const result = e.kind === 'thornback' ? updateCharge(e, p, dt, world, events) : NO_HIT;
+      let result = e.kind === 'thornback' ? updateCharge(e, p, dt, world, events) : NO_HIT;
+      if (e.kind === 'frostwolf') updateLeap(e, world);
       if (e.modeTime >= ACT_TIME[e.kind]) {
+        if (e.kind === 'frostwolf') result = resolveArea(e, p, events);
         if (e.kind === 'thornback' && !e.landed && e.telegraph && p.mode !== 'dead' && nearShape(p, e.telegraph)) {
           events.push({ type: 'evade', x: p.x, y: p.y });
         }
@@ -210,5 +254,5 @@ export function updateEnemy(e: Enemy, p: Player, dt: number, world: World, event
 
 /** Direction from the monster to the hero, for facing / eye drawing. */
 export const lookAngle = (e: Enemy, p: Player): number =>
-  e.kind === 'thornback' && (e.mode === 'windup' || e.mode === 'act') ? e.dir : Math.atan2(p.y - e.y, p.x - e.x);
+  e.kind !== 'shellcrab' && e.kind !== 'mistcap' && (e.mode === 'windup' || e.mode === 'act') ? e.dir : Math.atan2(p.y - e.y, p.x - e.x);
 
