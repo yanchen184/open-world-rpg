@@ -83,7 +83,8 @@ const tip1 = await tip.innerText();
 check('tutorial shows in play, in English, with a skip button', !CJK.test(tip1) && tip1.includes('WASD') && (await visible(page, '.cg-tip-skip')), tip1.split('\n')[0]);
 await shot(page, '02-tutorial-1440.png');
 await page.keyboard.down('d');
-await page.waitForTimeout(1800);
+// Distance walked depends on frame rate (dt is capped per frame), so hold until the tip changes.
+await page.waitForFunction(() => document.querySelector('.cg-tip')?.textContent?.includes('Attack'), null, { timeout: 8000 }).catch(() => {});
 await page.keyboard.up('d');
 await page.waitForTimeout(300);
 const tip2 = await tip.innerText().catch(() => '');

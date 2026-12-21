@@ -1,7 +1,7 @@
 # boundless-atlas (chrome) verification
 
-Run at: 2026-12-21T17:32:30.986Z
-Result: 60/61 passed
+Run at: 2026-12-21T20:18:20.271Z
+Result: 61/61 passed
 
 - PASS zip has index.html at its root
 - PASS zip within CrazyGames limits (<=1500 files, <=250 MB) — 7 files, 0.14 MB
@@ -15,7 +15,7 @@ Result: 60/61 passed
 - PASS tutorial shows in play, in English, with a skip button — Move with WASD or the arrow keys
 - PASS tutorial advances to the attack step after walking — Attack with J or left click · keep pressing for a combo
 - PASS Skip tutorial closes the tip
-- PASS HUD in English — Baobo Lv 1 / 110 / 110 / 0 / 25 / 0 / Red Dunes / 4, -20 · seed 980223771 / ♪ / Ⅱ / Red Dunes / WASD move · J / left cli
+- PASS HUD in English — Baobo Lv 1 / 110 / 110 / 0 / 25 / 0 / Bluewind Meadow / 10, 4 · seed 3097833777 / ♪ / Ⅱ / Bluewind Meadow / WASD move · 
 - PASS death offers "Revive here (ad)" and "Respawn at campfire"
 - PASS gameplay stop while the revive choice is open
 - PASS game frozen while the revive choice is open
@@ -44,7 +44,7 @@ Result: 60/61 passed
 - PASS midgame: audio silent during ad — {"contexts":["suspended"],"media":[]}
 - PASS midgame: UI unblocked after ad
 - PASS no second midgame within 3 minutes (respawn at campfire again)
-- PASS pause sheet shows atlas progress and daily goals in English — Paused / Atlas: lords 1/3 · campfires 0 / Today's goals / Travel 400 tiles / 164/400 / Rest at 2 campfires / 0/2 / Gain 2 levels / 0/2 / Fin
+- PASS pause sheet shows atlas progress and daily goals in English — Paused / Atlas: lords 1/3 · campfires 0 / Today's goals / Travel 400 tiles / 135/400 / Rest at 2 campfires / 0/2 / Gain 2 levels / 0/2 / Fin
 - PASS gameplay stop while paused
 - PASS quitting saves: Continue is offered on the title
 - PASS after a reload Continue restores the journey (boss stays defeated) — mossback
@@ -62,7 +62,7 @@ Result: 60/61 passed
 - PASS SDK reports a mobile device — mobile
 - PASS touch controls shown on the phone
 - PASS phone tutorial uses touch wording — Drag on the left half of the screen to move
-- FAIL phone at 4x CPU slowdown: avg >= 45 fps, every 1 s sample >= 30 fps — last samples 36,22,23,20,17,16,21,20 avg 21.6; renderer ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 (0x00002786) Direct3D11 vs_5_0 ps_5_0, D3D11)
+- PASS phone at 4x CPU slowdown: avg >= 45 fps, every 1 s sample >= 30 fps — last samples 89,93,59,54,44,60,41,50 avg 61.1; renderer ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 (0x00002786) Direct3D11 vs_5_0 ps_5_0, D3D11)
 - PASS no page errors on the phone
 
 Blocked external requests: 0
@@ -70,20 +70,20 @@ Page errors: 0
 Console errors: 0
 Initial download before first gameplay start: game files 0.14 MB in 7 requests, SDK 29.4 KB
 SDK events (desktop run):
-  - 2.1s game loading start
-  - 2.7s game loading stop
-  - 9.5s gameplay start
-  - 17.6s gameplay stop
-  - 20.6s rewarded ad
-  - 25.7s gameplay start
-  - 26.2s happytime
-  - 27.5s gameplay stop
-  - 27.5s rewarded ad
-  - 32.7s gameplay start
-  - 35.5s gameplay stop
-  - 35.5s midgame ad
-  - 40.5s gameplay start
-  - 45.1s gameplay stop
-  - 47.1s game loading start
-  - 47.4s game loading stop
-  - 48.1s gameplay start
+  - 0.5s game loading start
+  - 1.0s game loading stop
+  - 2.8s gameplay start
+  - 4.3s gameplay stop
+  - 5.2s rewarded ad
+  - 10.3s gameplay start
+  - 10.4s happytime
+  - 11.0s gameplay stop
+  - 11.0s rewarded ad
+  - 16.0s gameplay start
+  - 18.9s gameplay stop
+  - 18.9s midgame ad
+  - 23.9s gameplay start
+  - 28.5s gameplay stop
+  - 30.3s game loading start
+  - 30.6s game loading stop
+  - 31.3s gameplay start
