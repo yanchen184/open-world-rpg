@@ -1,0 +1,43 @@
+{
+  "channel": "chrome",
+  "zipBytes": 51913,
+  "unpackedBytes": 143287,
+  "fileCount": 7,
+  "initialDownload": {
+    "atMs": 2788,
+    "gameBytes": 144605,
+    "sdkBytes": 30101,
+    "gameRequests": 7
+  },
+  "phoneFps": [
+    89,
+    93.2,
+    59,
+    53.8,
+    44,
+    59.5,
+    40.7,
+    49.8
+  ],
+  "phoneRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 (0x00002786) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "bossBonus": 120,
+  "events": [
+    "0.5s game loading start",
+    "1.0s game loading stop",
+    "2.8s gameplay start",
+    "4.3s gameplay stop",
+    "5.2s rewarded ad",
+    "10.3s gameplay start",
+    "10.4s happytime",
+    "11.0s gameplay stop",
+    "11.0s rewarded ad",
+    "16.0s gameplay start",
+    "18.9s gameplay stop",
+    "18.9s midgame ad",
+    "23.9s gameplay start",
+    "28.5s gameplay stop",
+    "30.3s game loading start",
+    "30.6s game loading stop",
+    "31.3s gameplay start"
+  ]
+}

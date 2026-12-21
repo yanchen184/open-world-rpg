@@ -1,5 +1,6 @@
 import { clamp } from '../core/math';
 import { bossOfBiome } from '../game/boss';
+import { ENEMIES } from '../game/defs';
 import type { Game } from '../game/game';
 import type { Enemy } from '../game/state';
 import type { Shape } from '../game/shapes';
@@ -11,6 +12,7 @@ import type { Fx } from './fx';
 import { drawBolt, drawEnemy, drawPlayer, drawProp, drawTrap } from './sprites';
 import { drawStation, drawStationReach, drawTownGround } from './townArt';
 import { stationNear, TOWN_RADIUS } from '../game/town';
+import { term } from '../i18n';
 
 /** Radius of the stone ring drawn around each boss lair. */
 const LAIR_RING = 170;
@@ -145,7 +147,11 @@ export class Renderer {
 
     const drawables: { y: number; draw: () => void }[] = [];
     for (const pr of props) if (pr.kind !== 'campfire') drawables.push({ y: pr.y, draw: () => drawProp(c, pr, false, time) });
-    for (const e of game.enemies) drawables.push({ y: e.y, draw: () => drawEnemy(c, e, p, time) });
+    for (const e of game.enemies) {
+      const m = Math.max(ENEMIES[e.kind].radius * 3, 120);
+      if (e.x + m < view.x0 || e.x - m > view.x1 || e.y + m < view.y0 || e.y - m > view.y1) continue;
+      drawables.push({ y: e.y, draw: () => drawEnemy(c, e, p, time) });
+    }
     if (townVisible) for (const s of town.stations) drawables.push({ y: s.y, draw: () => drawStation(c, s, time) });
     drawables.push({ y: p.y, draw: () => drawPlayer(c, p, time) });
     drawables.sort((a, b) => a.y - b.y);
@@ -153,13 +159,13 @@ export class Renderer {
     for (const b of game.bolts) drawBolt(c, b);
 
     if (p.mode !== 'dead') {
-      c.font = '700 12px system-ui, sans-serif';
+      c.font = `700 ${__CRAZYGAMES__ ? 13 : 12}px system-ui, sans-serif`;
       c.textAlign = 'center';
       c.lineWidth = 3;
       c.strokeStyle = PAPER;
-      c.strokeText(p.name, p.x, p.y - NAME_LIFT);
+      c.strokeText(term(p.name), p.x, p.y - NAME_LIFT);
       c.fillStyle = INK;
-      c.fillText(p.name, p.x, p.y - NAME_LIFT);
+      c.fillText(term(p.name), p.x, p.y - NAME_LIFT);
     }
     fx.draw(c);
   }

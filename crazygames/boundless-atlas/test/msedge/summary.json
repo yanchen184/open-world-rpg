@@ -1,0 +1,43 @@
+{
+  "channel": "msedge",
+  "zipBytes": 51913,
+  "unpackedBytes": 143287,
+  "fileCount": 7,
+  "initialDownload": {
+    "atMs": 3793,
+    "gameBytes": 144605,
+    "sdkBytes": 30101,
+    "gameRequests": 7
+  },
+  "phoneFps": [
+    8.6,
+    10.5,
+    7.4,
+    8.4,
+    8.2,
+    10.5,
+    9.8,
+    10.6
+  ],
+  "phoneRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "bossBonus": 140,
+  "events": [
+    "1.0s game loading start",
+    "1.3s game loading stop",
+    "3.8s gameplay start",
+    "6.0s gameplay stop",
+    "7.5s rewarded ad",
+    "12.6s gameplay start",
+    "13.3s happytime",
+    "14.5s gameplay stop",
+    "14.5s rewarded ad",
+    "19.6s gameplay start",
+    "22.5s gameplay stop",
+    "22.5s midgame ad",
+    "27.6s gameplay start",
+    "32.2s gameplay stop",
+    "32.9s game loading start",
+    "32.9s game loading stop",
+    "33.2s gameplay start"
+  ]
+}

@@ -2,6 +2,7 @@ import { BOSSES, isBoss } from './game/boss';
 import { ENEMIES, RESPAWN_DELAY, xpToNext } from './game/defs';
 import type { Game } from './game/game';
 import { BIOME_NAME, CELL } from './world/terrain';
+import { term, tx } from './i18n';
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -52,13 +53,13 @@ export class Hud {
     this.setWidth(this.hpFill, p.hp / p.maxHp);
     this.set(this.xpText, `${p.xp} / ${need}`);
     this.setWidth(this.xpFill, p.xp / need);
-    this.set(this.area, BIOME_NAME[game.biome]);
-    this.set(this.coord, `${Math.round(p.x / CELL)}, ${Math.round(p.y / CELL)} · 種子 ${game.seed}`);
+    this.set(this.area, term(BIOME_NAME[game.biome]));
+    this.set(this.coord, `${Math.round(p.x / CELL)}, ${Math.round(p.y / CELL)} · ${tx('種子', 'seed')} ${game.seed}`);
     this.set(this.gold, String(game.gold));
     this.updateBoss(game);
     const dead = p.mode === 'dead';
     this.death.hidden = !dead;
-    if (dead) this.set(this.deathText, `${Math.max(0, RESPAWN_DELAY - p.deadTime).toFixed(1)} 秒後在營火重生，保留 60% 經驗`);
+    if (dead) this.set(this.deathText, tx(`${Math.max(0, RESPAWN_DELAY - p.deadTime).toFixed(1)} 秒後在營火重生，保留 60% 經驗`, `Respawning at the campfire in ${Math.max(0, RESPAWN_DELAY - p.deadTime).toFixed(1)}s · you keep 60% XP`));
     if (this.bannerTimer > 0) {
       this.bannerTimer -= dt;
       if (this.bannerTimer <= 0) this.bannerEl.classList.remove('show');
@@ -69,8 +70,8 @@ export class Hud {
     const b = game.activeBoss;
     this.boss.hidden = !b;
     if (!b || !isBoss(b.kind)) return;
-    this.set(this.bossTitle, BOSSES[b.kind].title);
-    this.set(this.bossName, ENEMIES[b.kind].name);
+    this.set(this.bossTitle, term(BOSSES[b.kind].title));
+    this.set(this.bossName, term(ENEMIES[b.kind].name));
     this.set(this.bossLevel, `Lv ${b.level}`);
     this.setWidth(this.bossFill, b.hp / b.maxHp);
     this.boss.classList.toggle('rage', b.phase > 1);

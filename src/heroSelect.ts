@@ -2,12 +2,14 @@ import { HERO_ORDER, HEROES, type HeroId, type HeroStats } from './game/defs';
 import { createPlayer } from './game/player';
 import type { Player } from './game/state';
 import { drawPlayer } from './render/sprites';
+import { term, tx } from './i18n';
+import { storage } from './platform';
 
-const STAT_LABELS: readonly (readonly [keyof HeroStats, string])[] = [
-  ['speed', '速度'],
-  ['power', '力量'],
-  ['precision', '準度'],
-  ['stamina', '體力'],
+const statLabels = (): readonly (readonly [keyof HeroStats, string])[] => [
+  ['speed', tx('速度', 'Speed')],
+  ['power', tx('力量', 'Power')],
+  ['precision', tx('準度', 'Precision')],
+  ['stamina', tx('體力', 'Stamina')],
 ];
 const HERO_KEY = 'owr.hero';
 const ART = 120;
@@ -28,7 +30,7 @@ function isHeroId(v: string | null): v is HeroId {
 
 export function savedHero(): HeroId {
   try {
-    const v = localStorage.getItem(HERO_KEY);
+    const v = storage().getItem(HERO_KEY);
     return isHeroId(v) ? v : 'baobo';
   } catch {
     return 'baobo';
@@ -51,7 +53,7 @@ function statRow(label: string, value: number): HTMLElement {
   return row;
 }
 
-/** Hero cards with animated portraits, role and 1–10 stats. The choice is remembered in localStorage. */
+/** Hero cards with animated portraits, role and 1–10 stats. The choice is remembered in platform storage. */
 export class HeroSelect {
   private readonly cards: Card[] = [];
   private selected: HeroId;
@@ -75,7 +77,7 @@ export class HeroSelect {
     el.type = 'button';
     el.className = 'hero';
     el.dataset.hero = id;
-    el.setAttribute('aria-label', `${def.name}：${def.role}`);
+    el.setAttribute('aria-label', `${term(def.name)}${tx('：', ': ')}${term(def.role)}`);
     const art = document.createElement('canvas');
     art.width = ART;
     art.height = ART;
@@ -83,14 +85,14 @@ export class HeroSelect {
     head.className = 'hh';
     const name = document.createElement('span');
     name.className = 'hn';
-    name.textContent = def.name;
+    name.textContent = term(def.name);
     const role = document.createElement('span');
     role.className = 'hr';
-    role.textContent = def.role;
+    role.textContent = term(def.role);
     head.append(name, role);
     const stats = document.createElement('span');
     stats.className = 'hstats';
-    for (const [key, label] of STAT_LABELS) stats.append(statRow(label, def.stats[key]));
+    for (const [key, label] of statLabels()) stats.append(statRow(label, def.stats[key]));
     el.append(art, head, stats);
     el.addEventListener('click', () => this.pick(id));
     host.append(el);
@@ -107,10 +109,10 @@ export class HeroSelect {
       card.el.setAttribute('aria-pressed', String(card.id === id));
     }
     const def = HEROES[id];
-    const moves = [...new Set(def.combo.map((s) => s.name))].join(' → ');
-    this.note.textContent = `${def.blurb}　招式：${moves}`;
+    const moves = [...new Set(def.combo.map((s) => term(s.name)))].join(' → ');
+    this.note.textContent = tx(`${def.blurb}　招式：${moves}`, `${term(def.blurb)} Moves: ${moves}`);
     try {
-      localStorage.setItem(HERO_KEY, id);
+      storage().setItem(HERO_KEY, id);
     } catch {
       // Storage can be unavailable (private mode); the choice still applies to this visit.
     }

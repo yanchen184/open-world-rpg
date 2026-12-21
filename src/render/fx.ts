@@ -1,4 +1,5 @@
 import type { GameEvent } from '../game/state';
+import { term, tx } from '../i18n';
 
 interface Particle {
   x: number;
@@ -67,12 +68,12 @@ export class Fx {
         this.text(ev.x, ev.y - 22, `-${ev.amount}`, '#be281e', 19);
         break;
       case 'swing':
-        if (ev.finisher) this.text(heroX, heroY - 68, ev.name, '#be281e', 18, 0.7);
+        if (ev.finisher) this.text(heroX, heroY - 68, term(ev.name), '#be281e', 18, 0.7);
         break;
       case 'block':
         this.ring(ev.x, ev.y, 26, '#2f5d8f', 0.25);
         this.burst(ev.x, ev.y, 8, '#e8d36a', 160, 2.5);
-        this.text(ev.x, ev.y - 30, `擋下 -${ev.amount}`, '#2f5d8f', 16, 0.8);
+        this.text(ev.x, ev.y - 30, tx(`擋下 -${ev.amount}`, `Blocked -${ev.amount}`), '#2f5d8f', 16, 0.8);
         break;
       case 'shot':
         this.burst(ev.x + Math.cos(ev.angle) * 16, ev.y + Math.sin(ev.angle) * 16, 3, '#231a10', 90, 2);
@@ -82,20 +83,20 @@ export class Fx {
         break;
       case 'snare':
         this.ring(ev.x, ev.y, 36, '#6b3f8f', 0.4);
-        this.text(ev.x, ev.y - 30, '絆住！', '#6b3f8f', 17, 0.9);
+        this.text(ev.x, ev.y - 30, tx('絆住！', 'Snared!'), '#6b3f8f', 17, 0.9);
         break;
       case 'stun':
-        this.text(ev.x, ev.y - 40, '暈眩', '#c27a2c', 14, 0.8);
+        this.text(ev.x, ev.y - 40, tx('暈眩', 'Stunned'), '#c27a2c', 14, 0.8);
         break;
       case 'evade':
-        this.text(ev.x, ev.y - 26, '閃過', '#2f5d8f', 15, 0.7);
+        this.text(ev.x, ev.y - 26, tx('閃過', 'Evaded'), '#2f5d8f', 15, 0.7);
         break;
       case 'slam':
         this.ring(ev.x, ev.y, ev.r, '#be281e', 0.3);
         this.burst(ev.x, ev.y, 10, '#8a5a3c', 160, 3);
         break;
       case 'gold':
-        this.text(ev.x + 14, ev.y - 22, `+${ev.amount} 金`, '#a07a12', 13, 1.0);
+        this.text(ev.x + 14, ev.y - 22, tx(`+${ev.amount} 金`, `+${ev.amount} gold`), '#a07a12', 13, 1.0);
         break;
       case 'bossphase':
         this.ring(ev.x, ev.y, 80, '#be281e', 0.6);
@@ -106,18 +107,18 @@ export class Fx {
         this.ring(ev.x, ev.y, 120, '#e2b93f', 0.9);
         this.burst(ev.x, ev.y, 46, '#231a10', 360, 5);
         this.burst(ev.x, ev.y, 30, '#e2b93f', 260, 4);
-        this.text(ev.x, ev.y + 52, `+${ev.gold} 金`, '#a07a12', 22, 1.6);
+        this.text(ev.x, ev.y + 52, tx(`+${ev.gold} 金`, `+${ev.gold} gold`), '#a07a12', 22, 1.6);
         break;
       case 'xp':
-        this.text(ev.x, ev.y - 36, `+${ev.amount} 經驗`, '#6a4f1d', 13, 1.0);
+        this.text(ev.x, ev.y - 36, tx(`+${ev.amount} 經驗`, `+${ev.amount} XP`), '#6a4f1d', 13, 1.0);
         break;
       case 'levelup':
         this.ring(heroX, heroY, 60, '#ff8a3d', 0.6);
-        this.text(heroX, heroY - 70, `升級！Lv ${ev.level}`, '#ff8a3d', 22, 1.4);
+        this.text(heroX, heroY - 70, tx(`升級！Lv ${ev.level}`, `Level up! Lv ${ev.level}`), '#ff8a3d', 22, 1.4);
         break;
       case 'campfire':
         this.ring(heroX, heroY, 50, '#e0782a', 0.5);
-        this.text(heroX, heroY - 40, '營火點亮・重生點已更新', '#a24a10', 14, 1.6);
+        this.text(heroX, heroY - 40, tx('營火點亮・重生點已更新', 'Campfire lit · respawn point set'), '#a24a10', 14, 1.6);
         break;
       case 'heal':
         this.ring(ev.x, ev.y, 44, '#3f8f5a', 0.5);
