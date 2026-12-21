@@ -1,5 +1,5 @@
 import { ENEMIES, HEROES } from './defs';
-import { isBoss } from './boss';
+import { isBoss, LAIR_LEASH } from './boss';
 import type { Game } from './game';
 import { circleHitsShape, type Shape } from './shapes';
 import type { Enemy, Input } from './state';
@@ -7,8 +7,8 @@ import type { Enemy, Input } from './state';
 /** Fraction of a windup the pilot waits before it reacts, like a player reading the warning. */
 const REACTION = 0.45;
 const RANGED_KEEP = 190;
-/** Distance from a boss's lair centre past which the pilot walks back in. */
-const LAIR_STAY = 360;
+/** Distance from a boss's lair centre past which the pilot walks back in, short of the leash. */
+const LAIR_STAY = LAIR_LEASH - 40;
 /** Out of every ten warnings the pilot reads in time; the rest it misses, the same for every hero. */
 const READS_PER_TEN = 6;
 const IDLE: Input = { moveX: 0, moveY: 0, attack: false, dodge: false, aim: null };
@@ -58,6 +58,20 @@ function escapeAngle(s: Shape, x: number, y: number): number {
   return s.angle + (side * Math.PI) / 2;
 }
 
+const STEER_TURNS = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1];
+
+/** Heads along `angle`, or the nearest turn that actually gets around water or a prop in the way. */
+function steer(g: Game, angle: number): { moveX: number; moveY: number } {
+  const p = g.player;
+  const step = 48;
+  for (const turn of STEER_TURNS) {
+    const a = angle + turn;
+    const next = g.world.move(p.x, p.y, Math.cos(a) * step, Math.sin(a) * step, p.r);
+    if (Math.hypot(next.x - p.x, next.y - p.y) > step * 0.7) return { moveX: Math.cos(a), moveY: Math.sin(a) };
+  }
+  return { moveX: Math.cos(angle), moveY: Math.sin(angle) };
+}
+
 /** A plain scripted player: reads warnings and dodges out, otherwise closes in (or keeps range) and attacks. */
 export function autopilotInput(g: Game, frame: number): Input {
   const p = g.player;
@@ -84,7 +98,8 @@ export function autopilotInput(g: Game, frame: number): Input {
   const hy = target.homeY - p.y;
   const home = Math.hypot(hx, hy);
   if (isBoss(target.kind) && home > LAIR_STAY) {
-    return { moveX: hx / home, moveY: hy / home, attack: inReach && frame % 6 === 0, dodge: false, aim: Math.atan2(dy, dx) };
+    return { ...steer(g, Math.atan2(hy, hx)), attack: inReach && frame % 6 === 0, dodge: false, aim: Math.atan2(dy, dx) };
   }
-  return { moveX: (dx / d) * move, moveY: (dy / d) * move, attack: inReach && frame % 6 === 0, dodge: false, aim: Math.atan2(dy, dx) };
+  const walk = move ? steer(g, Math.atan2(dy, dx)) : { moveX: 0, moveY: 0 };
+  return { ...walk, attack: inReach && frame % 6 === 0, dodge: false, aim: Math.atan2(dy, dx) };
 }

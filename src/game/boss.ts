@@ -115,15 +115,18 @@ function clearAttack(e: Enemy): void {
   e.move = null;
 }
 
-function walk(e: Enemy, tx: number, ty: number, speed: number, dt: number, world: World): void {
+/** Walks toward (tx, ty). Returns false when water or a prop stops the step. */
+function walk(e: Enemy, tx: number, ty: number, speed: number, dt: number, world: World): boolean {
   const dx = tx - e.x;
   const dy = ty - e.y;
   const d = Math.hypot(dx, dy);
-  if (d < 1) return;
+  if (d < 1) return true;
   const step = Math.min(d, speed * dt);
   const next = world.move(e.x, e.y, (dx / d) * step, (dy / d) * step, ENEMIES[e.kind].radius);
+  const moved = Math.hypot(next.x - e.x, next.y - e.y);
   e.x = next.x;
   e.y = next.y;
+  return moved > step * 0.3;
 }
 
 function nextMove(e: Enemy): MoveId {
@@ -240,7 +243,9 @@ export function updateBoss(e: Enemy, p: Player, dt: number, world: World, events
         startMove(e, p, id);
         return NO_HIT;
       }
-      if (d > Math.min(m.range * 0.7, 90 + def.radius)) walk(e, p.x, p.y, def.speed * rage(e, 'speed'), dt, world);
+      const blocked = d > Math.min(m.range * 0.7, 90 + def.radius) && !walk(e, p.x, p.y, def.speed * rage(e, 'speed'), dt, world);
+      // Terrain between boss and hero: move on to the next attack instead of pressing into the wall.
+      if (blocked && d > m.range) e.moves++;
       return NO_HIT;
     }
     case 'windup': {
