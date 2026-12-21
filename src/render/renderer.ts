@@ -169,6 +169,8 @@ export class Renderer {
       c.fillText(term(p.name), p.x, p.y - NAME_LIFT);
     }
     fx.draw(c);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    fx.drawScreen(c, this.canvas.width, this.canvas.height);
   }
 
   private drawGround(view: { x0: number; y0: number; x1: number; y1: number }): void {

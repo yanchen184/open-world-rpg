@@ -128,7 +128,10 @@ describe('boss mechanics', () => {
     expect(g.bag).toEqual([BOSSES.redclaw.drop]);
     expect(g.equipment.weapon).toBe(BOSSES.redclaw.drop);
     expect(g.defeatedBosses.has('redclaw')).toBe(true);
+    expect(g.slowmo).toBeGreaterThan(0);
+    const before = g.time;
     for (let f = 0; f < 30; f++) g.step(autopilotInput(g, f), DT);
+    expect(g.time - before).toBeLessThan(30 * DT * 0.5);
     expect(e.telegraph).toBeNull();
     expect(e.extra).toEqual([]);
   });
