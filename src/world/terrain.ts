@@ -28,11 +28,15 @@ export function heat(x: number, y: number, seed: number): number {
   return fbm(x / 2600, y / 2600, 3, seed);
 }
 
-export function biomeAt(x: number, y: number, seed: number): Biome {
-  const e = elevation(x, y, seed);
+/** Biome from elevation and heat. */
+export function classify(e: number, h: number): Biome {
   if (e < WATER_LEVEL) return 'water';
   if (e > FROST_LEVEL) return 'frost';
-  return heat(x, y, seed) > 0.52 ? 'dunes' : 'meadow';
+  return h > 0.52 ? 'dunes' : 'meadow';
+}
+
+export function biomeAt(x: number, y: number, seed: number): Biome {
+  return classify(elevation(x, y, seed), heat(x, y, seed));
 }
 
 /** Contour band index (0–9) used for map colouring and contour lines. */
