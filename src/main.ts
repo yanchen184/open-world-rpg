@@ -153,6 +153,13 @@ function saveAtStone(): void {
   );
 }
 
+/** CrazyGames build: keeps progress when the player quits, closes the tab or beats a boss. */
+function autosave(): void {
+  if (!crazy || !running) return;
+  const data = snapshot(game, Date.now());
+  if (saveLocal(data)) pendingSave = data;
+}
+
 function showContinue(): void {
   continueBtn.hidden = pendingSave === null;
   if (pendingSave) continueBtn.textContent = tx(`繼續旅程・${HEROES[pendingSave.hero].name} Lv${pendingSave.level}`, `Continue · ${term(HEROES[pendingSave.hero].name)} Lv${pendingSave.level}`);
@@ -333,6 +340,7 @@ function setPaused(value: boolean, overlay = true): void {
 }
 
 function quitToTitle(): void {
+  autosave();
   crazy?.onStop();
   crazy?.refreshTitle();
   running = false;
@@ -358,6 +366,7 @@ function handle(ev: GameEvent): void {
     `打倒${ENEMIES[ev.kind].name}${ev.item ? `・得到${ITEMS[ev.item].name}` : ''}`,
     `${term(ENEMIES[ev.kind].name)} defeated${ev.item ? ` · got ${term(ITEMS[ev.item].name)}` : ''}`,
   ), 3.5);
+  if (ev.type === 'bossdown') autosave();
   crazy?.onEvent(ev);
 }
 
@@ -478,7 +487,12 @@ function bindUi(): void {
   window.addEventListener('resize', () => renderer.resize());
   window.addEventListener('pointerdown', () => sound.unlock(), { once: true });
   window.addEventListener('keydown', () => sound.unlock(), { once: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && running && !townUi.shopOpen) setPaused(true); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    autosave();
+    if (running && !townUi.shopOpen) setPaused(true);
+  });
+  window.addEventListener('pagehide', autosave);
   let stored = false;
   try { stored = storage().getItem(MUTE_KEY) === '1'; } catch { /* storage may be blocked */ }
   setMuted(stored);
@@ -496,6 +510,7 @@ window.__rpg = {
   get fps() { return perf.fps; },
   get fpsSamples() { return [...perf.samples]; },
   get frames() { return perf.frames; },
+  get time() { return game.time; },
   get seed() { return game.seed; },
   get biome() { return game.biome; },
   get stats() { return { ...game.stats }; },
@@ -555,6 +570,9 @@ window.__rpg = {
       setLevel(level: number) { game.player.level = Math.max(1, Math.floor(level)); game.refreshMaxHp(); game.player.hp = game.player.maxHp; },
       setAutopilot(on: boolean) { autopilot = on; },
       addGold(amount: number) { game.gold += Math.max(0, Math.floor(amount)); },
+      strikePlayer() { game.strikePlayer(); },
+      finishBoss() { game.finishBoss(); },
+      skipPlayTime(seconds: number) { crazy?.skipPlayTime(seconds); },
     };
   },
 };

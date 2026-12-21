@@ -401,6 +401,17 @@ export class Game {
     }
   }
 
+  /** Scripted-test helper: a lethal hit on the hero. */
+  strikePlayer(): void {
+    this.hurtPlayer(1e6, this.player.x + 1, this.player.y);
+  }
+
+  /** Scripted-test helper: finishes the awake boss with one hit. */
+  finishBoss(): void {
+    const e = this.activeBoss;
+    if (e && e.mode !== 'dead') this.damageEnemy(e, e.hp, 0, e.x, e.y, true, 0);
+  }
+
   /** Brings a fallen hero back where they fell, at full HP and without the XP loss. */
   reviveHere(): void {
     const p = this.player;

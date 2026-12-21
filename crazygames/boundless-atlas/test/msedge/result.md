@@ -1,0 +1,88 @@
+# boundless-atlas (msedge) verification
+
+Run at: 2026-12-21T17:37:15.699Z
+Result: 60/60 passed
+
+- PASS zip has index.html at its root
+- PASS zip within CrazyGames limits (<=1500 files, <=250 MB) — 7 files, 0.14 MB
+- PASS SDK runs in local mode
+- PASS title in English — Boundless Atlas / An endless hand-drawn world. Pick a hero, cross the meadow, dunes and highlands, light campfires and d
+- PASS no login, lobby or external links on the title
+- PASS no gameplay start before the player clicks Play
+- PASS Play is the first big button
+- PASS one click starts play
+- PASS initial download before first gameplay start <= 20 MB — 0.14 MB in 7 requests
+- PASS tutorial shows in play, in English, with a skip button — Move with WASD or the arrow keys
+- PASS tutorial advances to the attack step after walking — Attack with J or left click · keep pressing for a combo
+- PASS Skip tutorial closes the tip
+- PASS HUD in English — Baobo Lv 1 / 110 / 110 / 0 / 25 / 0 / Bluewind Meadow / 58, 0 · seed 308435018 / ♪ / Ⅱ / Bluewind Meadow / WASD move · J
+- PASS death offers "Revive here (ad)" and "Respawn at campfire"
+- PASS gameplay stop while the revive choice is open
+- PASS game frozen while the revive choice is open
+- PASS revive requests a rewarded ad
+- PASS rewarded: SDK reported adStarted
+- PASS rewarded: UI blocked during ad
+- PASS rewarded: game paused during ad
+- PASS rewarded: audio silent during ad — {"contexts":["suspended"],"media":[]}
+- PASS rewarded: UI unblocked after ad
+- PASS revived where the hero fell at full HP — moved 0.0, hp 110/110
+- PASS gameplay start after the revive
+- PASS happytime on a boss kill
+- PASS boss offer shows the gold amount — Watch ad: +120 gold
+- PASS boss offer requests a rewarded ad
+- PASS rewarded: SDK reported adStarted
+- PASS rewarded: UI blocked during ad
+- PASS rewarded: game paused during ad
+- PASS rewarded: audio silent during ad — {"contexts":["suspended"],"media":[]}
+- PASS rewarded: UI unblocked after ad
+- PASS boss gold paid again after the ad — 120 -> 240 (+120 offered)
+- PASS second death in a row gets no revive offer
+- PASS campfire respawn requests a midgame ad
+- PASS midgame: SDK reported adStarted
+- PASS midgame: UI blocked during ad
+- PASS midgame: game paused during ad
+- PASS midgame: audio silent during ad — {"contexts":["suspended"],"media":[]}
+- PASS midgame: UI unblocked after ad
+- PASS no second midgame within 3 minutes (respawn at campfire again)
+- PASS pause sheet shows atlas progress and daily goals in English — Paused / Atlas: lords 1/3 · campfires 0 / Today's goals / Travel 400 tiles / 165/400 / Rest at 2 campfires / 0/2 / Gain 2 levels / 0/2 / Fin
+- PASS gameplay stop while paused
+- PASS quitting saves: Continue is offered on the title
+- PASS after a reload Continue restores the journey (boss stays defeated) — mossback
+- PASS tutorial does not come back for a saved journey
+- PASS SDK event order — game loading start > game loading stop > gameplay start > gameplay stop > rewarded ad > gameplay start > happytime > gameplay stop > rewarded ad > gameplay start > gameplay stop > midgame ad > gameplay start > gameplay stop > game loading start > game loading stop > gameplay start
+- PASS exactly two rewarded and one midgame ad
+- PASS gameplay start/stop never repeat back to back
+- PASS no 404 or other failed responses
+- PASS no page errors
+- PASS SDK muteAudio setting silences the game
+- PASS Play visible inside 800x450 — bottom 186px
+- PASS title text >= 11px at 800x450 — 12px div.cg-daily-foot "Finish all three for +40"
+- PASS in-play text >= 11px at 800x450 (HUD, tutorial) — 11px span#hud-xp-text "0 / 25"
+- PASS pause sheet text >= 11px and Resume inside 800x450 — 11px span#hud-xp-text "0 / 25"; resume bottom 330
+- PASS SDK reports a mobile device — mobile
+- PASS touch controls shown on the phone
+- PASS phone tutorial uses touch wording — Drag on the left half of the screen to move
+- PASS no page errors on the phone
+
+Blocked external requests: 0
+Page errors: 0
+Console errors: 0
+Initial download before first gameplay start: game files 0.14 MB in 7 requests, SDK 29.4 KB
+SDK events (desktop run):
+  - 1.1s game loading start
+  - 1.3s game loading stop
+  - 3.7s gameplay start
+  - 9.5s gameplay stop
+  - 12.5s rewarded ad
+  - 17.8s gameplay start
+  - 19.5s happytime
+  - 22.6s gameplay stop
+  - 22.7s rewarded ad
+  - 27.7s gameplay start
+  - 30.6s gameplay stop
+  - 30.6s midgame ad
+  - 35.7s gameplay start
+  - 40.5s gameplay stop
+  - 44.0s game loading start
+  - 44.5s game loading stop
+  - 45.4s gameplay start

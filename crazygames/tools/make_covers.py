@@ -1,6 +1,6 @@
 """Builds the three CrazyGames cover sizes from real gameplay screenshots.
 
-Usage: python tools/make_covers.py <hires-dir>
+Usage: python tools/make_covers.py <hires-dir> [slug]
 <hires-dir>/<slug>/<shot>.png are screenshots taken by crazygames/<slug>/test/verify.mjs
 with CG_SCALE=1.5. Output: crazygames/<slug>/covers/cover-{1920x1080,800x1200,800x800}.png
 """
@@ -25,6 +25,10 @@ GAMES = {
     "taipei-bike": {
         "title": "Taipei Bike", "font": "seguibl.ttf", "shot": "04-racing",
         "crop": {"1920x1080": (300, 160, 1320, 742), "800x1200": (680, 160, 560, 840), "800x800": (560, 160, 800, 800)},
+    },
+    "boundless-atlas": {
+        "title": "Boundless Atlas", "font": "georgiab.ttf", "shot": "02-boss",
+        "crop": {"1920x1080": (0, 0, 1920, 1080), "800x1200": (600, 0, 720, 1080), "800x800": (420, 0, 1080, 1080)},
     },
     "j7-reborn": {
         "title": "J7 Reborn", "font": "cambriab.ttf", "shot": "04-battle",
@@ -65,8 +69,10 @@ def title_band(img: Image.Image, title: str, font_file: str) -> Image.Image:
     return out.convert("RGB")
 
 
-def main(hires: Path) -> None:
+def main(hires: Path, only: str | None) -> None:
     for slug, spec in GAMES.items():
+        if only and slug != only:
+            continue
         src = Image.open(hires / slug / f"{spec['shot']}.png").convert("RGB")
         out_dir = Path("crazygames") / slug / "covers"
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -79,4 +85,4 @@ def main(hires: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else None)

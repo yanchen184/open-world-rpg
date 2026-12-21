@@ -32,6 +32,8 @@ body.cg .primary { letter-spacing: 0.12em; text-indent: 0.12em; }
 .cg-offer-btn { padding: 0 18px; box-shadow: 4px 4px 0 rgba(35, 26, 16, 0.25); }
 
 .cg-tip { position: fixed; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 70px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: min(560px, 92vw); padding: 8px 8px 8px 14px; background: rgba(239, 230, 207, 0.94); border: 2px solid var(--ink); border-radius: 6px; font-size: 15px; font-weight: 700; z-index: 12; }
+body:has(#pause:not([hidden])) .cg-tip,
+body:has(#shop:not([hidden])) .cg-tip { display: none; }
 .cg-tip-skip { flex: none; min-height: 44px; padding: 0 10px; font-size: 13px; border: 2px solid var(--ink); border-radius: 6px; background: transparent; }
 
 @media (max-height: 500px) {
@@ -40,4 +42,12 @@ body.cg .primary { letter-spacing: 0.12em; text-indent: 0.12em; }
   body.cg .lede { margin: 4px 0 10px; }
   .cg-tip { top: calc(max(8px, env(safe-area-inset-top)) + 56px); }
   .cg-revive { top: 55%; }
+  body.cg #pause .sheet { width: min(720px, 100%); }
+  body.cg #pause h2 { margin: 0 0 6px; }
+  body.cg #pause-stats { grid-template-columns: repeat(4, auto); font-size: 13px; gap: 0 12px; }
+  body.cg #pause .cg-daily { margin: 6px 0 8px; padding: 6px 10px; font-size: 13px; }
+  body.cg #pause .cg-goal { margin: 2px 0; }
+  body.cg #pause .cg-goal-bar,
+  body.cg #pause .cg-daily-foot { display: none; }
+  body.cg #pause .primary { min-height: 48px; }
 }

@@ -22,12 +22,15 @@ const AUDIO_PROBE = `(() => {
 })();`;
 
 /** Opens a page with the real CrazyGames SDK allowed and records SDK events and network bytes. */
-export async function openCrazy(url, { viewport = { width: 1280, height: 720 }, isMobile = false, hasTouch = false } = {}) {
+export async function openCrazy(url, { viewport = { width: 1280, height: 720 }, isMobile = false, hasTouch = false, userAgent, gpu = false, scale } = {}) {
+  // CG_CHANNEL picks an installed browser (chrome, msedge); unset runs Playwright's Chromium.
   const browser = await chromium.launch({
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
+    channel: process.env.CG_CHANNEL || undefined,
+    // gpu: true keeps the machine's GPU (frame-rate measurements); otherwise rendering is software (SwiftShader).
+    args: gpu ? ['--autoplay-policy=no-user-gesture-required'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
   });
   // CG_SCALE renders screenshots at a higher pixel density (used for store covers).
-  const context = await browser.newContext({ viewport, isMobile, hasTouch, deviceScaleFactor: Number(process.env.CG_SCALE) || 1 });
+  const context = await browser.newContext({ viewport, isMobile, hasTouch, userAgent, deviceScaleFactor: scale ?? (Number(process.env.CG_SCALE) || 1) });
   await context.addInitScript(AUDIO_PROBE);
   const page = await context.newPage();
   const t0 = Date.now();

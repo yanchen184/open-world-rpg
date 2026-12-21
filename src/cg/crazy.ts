@@ -50,7 +50,7 @@ export class Crazy {
   /** True while an ad or the revive choice holds the game still. */
   holding = false;
   private playTime = 0;
-  private lastAdAt = -Infinity;
+  private lastAdAt = 0;
   private lastRewardedAt = -Infinity;
   private deathOffered = false;
   private revived = false;
@@ -128,6 +128,11 @@ export class Crazy {
       case 'bossdown': this.onBossDown(ev.gold); break;
       default: break;
     }
+  }
+
+  /** Scripted-test helper: counts extra seconds of play toward the ad gaps. */
+  skipPlayTime(seconds: number): void {
+    this.playTime += Math.max(0, seconds);
   }
 
   /** A natural break (leaving the trader): the place for a midgame ad. */
