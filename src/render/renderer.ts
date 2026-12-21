@@ -1,13 +1,17 @@
 import { clamp } from '../core/math';
-import { ENEMIES } from '../game/defs';
+import { bossOfBiome } from '../game/boss';
 import type { Game } from '../game/game';
 import type { Enemy } from '../game/state';
 import type { Shape } from '../game/shapes';
 import { CHUNK_SIZE } from '../world/terrain';
 import { chunkOf } from '../world/world';
+import { drawLair } from './bossArt';
 import { INK, PAPER, paintChunk } from './chunkArt';
 import type { Fx } from './fx';
 import { drawBolt, drawEnemy, drawPlayer, drawProp, drawTrap } from './sprites';
+
+/** Radius of the stone ring drawn around each boss lair. */
+const LAIR_RING = 170;
 
 /** Height of the hero's name tag above the feet, clear of the tallest hat. */
 const NAME_LIFT = 48;
@@ -112,6 +116,11 @@ export class Renderer {
     const halfH = this.height / 2 / this.zoom + 40;
     const view = { x0: this.camX - halfW, y0: this.camY - halfH, x1: this.camX + halfW, y1: this.camY + halfH };
     this.drawGround(view);
+    for (const l of game.lairs) {
+      if (l.x + LAIR_RING < view.x0 || l.x - LAIR_RING > view.x1 || l.y + LAIR_RING < view.y0 || l.y - LAIR_RING > view.y1) continue;
+      const boss = bossOfBiome(l.biome);
+      drawLair(c, l.x, l.y, LAIR_RING, boss !== undefined && game.defeatedBosses.has(boss));
+    }
     this.drawTelegraphs(game.enemies);
     for (const t of game.traps) drawTrap(c, t, time);
 
@@ -167,28 +176,30 @@ export class Renderer {
   }
 
   private drawTelegraphs(enemies: readonly Enemy[]): void {
-    const c = this.c;
     for (const e of enemies) {
-      const s = e.telegraph;
-      if (!s) continue;
-      const def = ENEMIES[e.kind];
-      const progress = e.mode === 'windup' ? clamp(e.modeTime / def.windup, 0, 1) : 1;
-      c.globalAlpha = 0.55 + progress * 0.35;
-      shapePath(c, s, 1);
-      if (this.hatch) {
-        c.fillStyle = this.hatch;
-        c.fill();
-      }
-      c.globalAlpha = 1;
-      c.setLineDash(e.mode === 'windup' ? [8, 6] : []);
-      c.strokeStyle = RED;
-      c.lineWidth = 2.5;
-      c.stroke();
-      c.setLineDash([]);
-      // The solid fill grows to the edge: when it is full, the attack lands.
-      c.fillStyle = e.mode === 'act' ? 'rgba(190,40,30,.45)' : 'rgba(190,40,30,.22)';
-      shapePath(c, s, s.kind === 'lane' ? Math.max(0.02, progress) : Math.max(0.05, progress));
+      const progress = e.mode === 'windup' ? clamp(e.modeTime / e.hold, 0, 1) : 1;
+      if (e.telegraph) this.drawTelegraph(e, e.telegraph, progress);
+      for (const s of e.extra) this.drawTelegraph(e, s, progress);
+    }
+  }
+
+  private drawTelegraph(e: Enemy, s: Shape, progress: number): void {
+    const c = this.c;
+    c.globalAlpha = 0.55 + progress * 0.35;
+    shapePath(c, s, 1);
+    if (this.hatch) {
+      c.fillStyle = this.hatch;
       c.fill();
     }
+    c.globalAlpha = 1;
+    c.setLineDash(e.mode === 'windup' ? [8, 6] : []);
+    c.strokeStyle = RED;
+    c.lineWidth = 2.5;
+    c.stroke();
+    c.setLineDash([]);
+    // The solid fill grows to the edge: when it is full, the attack lands.
+    c.fillStyle = e.mode === 'act' ? 'rgba(190,40,30,.45)' : 'rgba(190,40,30,.22)';
+    shapePath(c, s, s.kind === 'lane' ? Math.max(0.02, progress) : Math.max(0.05, progress));
+    c.fill();
   }
 }

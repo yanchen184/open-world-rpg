@@ -25,6 +25,14 @@ button { font-family: inherit; color: var(--ink); cursor: pointer; }
 .bar.xp > div { background: #c9a23f; }
 .bar > span { position: relative; display: block; text-align: center; font-size: 12px; line-height: 14px; font-weight: 700; }
 .bar.xp > span { font-size: 10px; line-height: 8px; }
+.purse { font-size: 13px; font-weight: 700; text-shadow: 0 1px 0 var(--paper); }
+.gold::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 4px; border: 2px solid var(--ink); border-radius: 50%; background: #e2b93f; vertical-align: -1px; }
+.boss { position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 98px); left: 50%; transform: translateX(-50%); width: min(440px, 86vw); text-align: center; }
+.boss-name { font-weight: 700; font-size: 15px; margin-bottom: 4px; text-shadow: 0 0 4px var(--paper), 0 0 2px var(--paper); }
+.boss-title { font-size: 12px; opacity: 0.8; }
+.bar.boss-bar { height: 14px; }
+.bar.boss-bar > div { background: var(--red); }
+.boss.rage .bar.boss-bar { box-shadow: 0 0 0 2px var(--red); }
 .hud-right { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); text-align: right; }
 .area { font-weight: 700; font-size: 17px; }
 .coord { font-size: 12px; opacity: 0.75; font-variant-numeric: tabular-nums; }
@@ -85,7 +93,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outl
   .sheet { padding: 16px 14px; }
   .heroes { grid-template-columns: repeat(2, 1fr); }
   .hero canvas { width: 60px; height: 60px; }
-  .banner { font-size: 20px; }
+  .banner { font-size: 20px; white-space: normal; width: 90vw; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bar > div, .banner { transition: none; }

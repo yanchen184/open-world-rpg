@@ -75,7 +75,7 @@ export function chunkProps(cx: number, cy: number, seed: number): Prop[] {
       const x = sx * PROP_GRID + 8 + hash3(sx, sy, 11, seed) * (PROP_GRID - 16);
       const y = sy * PROP_GRID + 8 + hash3(sx, sy, 12, seed) * (PROP_GRID - 16);
       const biome = biomeAt(x, y, seed);
-      if (biome === 'water') continue;
+      if (biome === 'water' || nearLair(x, y, seed)) continue;
       const roll = hash3(sx, sy, 13, seed);
       if (roll < 0.006 && Math.abs(sx) + Math.abs(sy) > 6) {
         props.push({ id: `f${sx},${sy}`, kind: 'campfire', x, y, r: 0 });
@@ -122,4 +122,59 @@ export function findSpawn(seed: number): { x: number; y: number } {
     }
   }
   return { x: 0, y: 0 };
+}
+
+export type LandBiome = Exclude<Biome, 'water'>;
+
+export interface Lair {
+  readonly biome: LandBiome;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Props are kept out of this radius around a lair so the fight has room. */
+export const LAIR_CLEAR = 190;
+const LAIR_MIN_DIST = 1100;
+const LAIR_MAX_DIST = 9000;
+const LAIR_STEP = 150;
+const LAIR_BIOMES: readonly LandBiome[] = ['meadow', 'dunes', 'frost'];
+const lairCache = new Map<number, readonly Lair[]>();
+
+/** True when (x, y) sits well inside `biome`: two rings around it are the same land. */
+function deepIn(x: number, y: number, biome: LandBiome, seed: number): boolean {
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    if (biomeAt(x + Math.cos(a) * 200, y + Math.sin(a) * 200, seed) !== biome) return false;
+    if (biomeAt(x + Math.cos(a) * 320, y + Math.sin(a) * 320, seed) === 'water') return false;
+  }
+  return true;
+}
+
+/** One lair per land biome: the nearest open spot of that biome at least LAIR_MIN_DIST from the spawn search origin. */
+export function lairsFor(seed: number): readonly Lair[] {
+  const hit = lairCache.get(seed);
+  if (hit) return hit;
+  const found = new Map<LandBiome, Lair>();
+  for (let r = LAIR_MIN_DIST; r <= LAIR_MAX_DIST && found.size < LAIR_BIOMES.length; r += LAIR_STEP) {
+    const steps = Math.ceil((Math.PI * 2 * r) / LAIR_STEP);
+    const turn = hash3(r, 0, 31, seed) * Math.PI * 2;
+    for (let i = 0; i < steps; i++) {
+      const a = turn + (i / steps) * Math.PI * 2;
+      const x = Math.round(Math.cos(a) * r);
+      const y = Math.round(Math.sin(a) * r);
+      const b = biomeAt(x, y, seed);
+      if (b === 'water' || found.has(b)) continue;
+      if (deepIn(x, y, b, seed)) found.set(b, { biome: b, x, y });
+    }
+  }
+  const lairs = LAIR_BIOMES.flatMap((b) => {
+    const l = found.get(b);
+    return l ? [l] : [];
+  });
+  lairCache.set(seed, lairs);
+  return lairs;
+}
+
+export function nearLair(x: number, y: number, seed: number, radius = LAIR_CLEAR): boolean {
+  return lairsFor(seed).some((l) => Math.hypot(l.x - x, l.y - y) < radius);
 }

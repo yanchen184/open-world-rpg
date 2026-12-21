@@ -1,4 +1,5 @@
-import type { EnemyKind, HeroId } from './defs';
+import type { BossKind, EnemyKind, HeroId } from './defs';
+import type { ItemId } from './items';
 import type { Shape } from './shapes';
 
 export interface Input {
@@ -70,6 +71,15 @@ export interface Enemy {
   mode: EnemyMode;
   modeTime: number;
   telegraph: Shape | null;
+  /** More warning areas that land together with `telegraph` (boss attacks). */
+  extra: readonly Shape[];
+  /** Length of the current windup (or, for bosses, recovery), seconds. */
+  hold: number;
+  /** Boss stage: 2 once below half HP. Always 1 for ordinary monsters. */
+  phase: number;
+  /** Boss attack being performed, and how many attacks it has started. */
+  move: string | null;
+  moves: number;
   /** Charge direction / wander direction. */
   dir: number;
   vx: number;
@@ -131,7 +141,12 @@ export type GameEvent =
   | { readonly type: 'shot'; readonly x: number; readonly y: number; readonly angle: number }
   | { readonly type: 'trapset'; readonly x: number; readonly y: number }
   | { readonly type: 'snare'; readonly x: number; readonly y: number }
-  | { readonly type: 'stun'; readonly x: number; readonly y: number };
+  | { readonly type: 'stun'; readonly x: number; readonly y: number }
+  | { readonly type: 'gold'; readonly x: number; readonly y: number; readonly amount: number }
+  | { readonly type: 'bossnear'; readonly kind: BossKind }
+  | { readonly type: 'bossphase'; readonly kind: BossKind; readonly x: number; readonly y: number }
+  | { readonly type: 'bossdown'; readonly kind: BossKind; readonly x: number; readonly y: number; readonly gold: number; readonly item: ItemId | null }
+  | { readonly type: 'bossreset'; readonly kind: BossKind };
 
 export interface Stats {
   kills: number;

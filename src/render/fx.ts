@@ -94,6 +94,20 @@ export class Fx {
         this.ring(ev.x, ev.y, ev.r, '#be281e', 0.3);
         this.burst(ev.x, ev.y, 10, '#8a5a3c', 160, 3);
         break;
+      case 'gold':
+        this.text(ev.x + 14, ev.y - 22, `+${ev.amount} 金`, '#a07a12', 13, 1.0);
+        break;
+      case 'bossphase':
+        this.ring(ev.x, ev.y, 80, '#be281e', 0.6);
+        this.burst(ev.x, ev.y, 24, '#be281e', 280, 4);
+        break;
+      case 'bossdown':
+        this.ring(ev.x, ev.y, 60, '#231a10', 0.6);
+        this.ring(ev.x, ev.y, 120, '#e2b93f', 0.9);
+        this.burst(ev.x, ev.y, 46, '#231a10', 360, 5);
+        this.burst(ev.x, ev.y, 30, '#e2b93f', 260, 4);
+        this.text(ev.x, ev.y + 52, `+${ev.gold} 金`, '#a07a12', 22, 1.6);
+        break;
       case 'xp':
         this.text(ev.x, ev.y - 36, `+${ev.amount} 經驗`, '#6a4f1d', 13, 1.0);
         break;

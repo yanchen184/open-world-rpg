@@ -1,12 +1,13 @@
 import { hash3 } from '../core/rng';
 import type { World } from '../world/world';
-import { BURST_RADIUS, CHARGE, ENEMIES, LEAP, MISTCAP_BAND, SLAM_RADIUS, SWEEP, scaleDamage, scaleHp, type EnemyKind } from './defs';
+import { isBoss, updateBoss } from './boss';
+import { BURST_RADIUS, CHARGE, ENEMIES, LEAP, MISTCAP_BAND, SLAM_RADIUS, SWEEP, scaleDamage, scaleHp, type EnemyKind, type MonsterKind } from './defs';
 import { circleHitsShape, type Shape } from './shapes';
 import type { Enemy, GameEvent, Player } from './state';
 
 /** Gives up the chase this far from home. */
 const LEASH = 620;
-const ACT_TIME: Readonly<Record<EnemyKind, number>> = {
+const ACT_TIME: Readonly<Record<MonsterKind, number>> = {
   thornback: CHARGE.length / CHARGE.speed,
   shellcrab: 0.16,
   mistcap: 0.16,
@@ -23,7 +24,7 @@ export function createEnemy(id: number, slot: string, kind: EnemyKind, level: nu
   return {
     id, slot, kind, level, x, y, homeX: x, homeY: y,
     hp, maxHp: hp, damage: scaleDamage(def.damage, level),
-    mode: 'idle', modeTime: 0, telegraph: null,
+    mode: 'idle', modeTime: 0, telegraph: null, extra: [], hold: def.windup, phase: 1, move: null, moves: 0,
     dir: hash3(id, 7, 0, 0) * Math.PI * 2,
     vx: 0, vy: 0, flash: 0, landed: false,
     cooldown: 0.6 + hash3(id, 3, 0, 0) * 0.8,
@@ -52,6 +53,7 @@ const vulnerable = (p: Player): boolean => p.mode !== 'dead' && p.iframes <= 0;
 function startWindup(e: Enemy, p: Player): void {
   const def = ENEMIES[e.kind];
   e.landed = false;
+  e.hold = def.windup;
   if (e.kind === 'thornback') {
     e.dir = Math.atan2(p.y - e.y, p.x - e.x);
     e.telegraph = { kind: 'lane', x: e.x, y: e.y, angle: e.dir, length: CHARGE.length + def.radius, width: CHARGE.width };
@@ -178,7 +180,7 @@ function updateLeap(e: Enemy, world: World): void {
 
 /** Freezes a monster; an attack it was winding up or performing is cancelled. */
 export function stunEnemy(e: Enemy, seconds: number): boolean {
-  if (e.mode === 'dead' || seconds <= 0) return false;
+  if (e.mode === 'dead' || seconds <= 0 || isBoss(e.kind)) return false;
   e.stun = Math.max(e.stun, seconds);
   if (e.mode === 'windup' || e.mode === 'act') {
     e.telegraph = null;
@@ -205,6 +207,7 @@ export function updateEnemy(e: Enemy, p: Player, dt: number, world: World, event
     e.vx = Math.abs(e.vx * k) < 2 ? 0 : e.vx * k;
     e.vy = Math.abs(e.vy * k) < 2 ? 0 : e.vy * k;
   }
+  if (isBoss(e.kind)) return updateBoss(e, p, dt, world, events);
   if (e.stun > 0) {
     e.stun = Math.max(0, e.stun - dt);
     e.modeTime = Math.min(e.modeTime, 0);
@@ -233,7 +236,7 @@ export function updateEnemy(e: Enemy, p: Player, dt: number, world: World, event
     case 'act': {
       let result = e.kind === 'thornback' ? updateCharge(e, p, dt, world, events) : NO_HIT;
       if (e.kind === 'frostwolf') updateLeap(e, world);
-      if (e.modeTime >= ACT_TIME[e.kind]) {
+      if (e.modeTime >= ACT_TIME[e.kind as MonsterKind]) {
         if (e.kind === 'frostwolf') result = resolveArea(e, p, events);
         if (e.kind === 'thornback' && !e.landed && e.telegraph && p.mode !== 'dead' && nearShape(p, e.telegraph)) {
           events.push({ type: 'evade', x: p.x, y: p.y });

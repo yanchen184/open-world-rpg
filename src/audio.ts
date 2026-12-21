@@ -51,6 +51,13 @@ export class Sound {
         break;
       case 'campfire': this.tone('triangle', 392, 587, 0.3, 0.22); break;
       case 'death': this.tone('sawtooth', 330, 55, 0.7, 0.35); break;
+      case 'gold': this.tone('triangle', 1320, 1760, 0.07, 0.12); break;
+      case 'bossnear': this.tone('sawtooth', 110, 90, 0.6, 0.3); break;
+      case 'bossphase': this.tone('sawtooth', 160, 60, 0.5, 0.45); this.whoosh(0.3, 500, 0.4); break;
+      case 'bossdown':
+        this.tone('square', 120, 40, 0.5, 0.5);
+        [392, 523, 659, 784, 1046].forEach((f, i) => this.tone('triangle', f, f, 0.2, 0.25, 0.3 + i * 0.1));
+        break;
       case 'respawn': this.tone('sine', 330, 660, 0.35, 0.2); break;
       default: break;
     }
