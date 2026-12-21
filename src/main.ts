@@ -1,6 +1,9 @@
 import { Sound } from './audio';
 import { seedFromString } from './core/rng';
-import { HEROES } from './game/defs';
+import { autopilotInput } from './game/autopilot';
+import { BOSSES, bossOfBiome } from './game/boss';
+import { ENEMIES, HEROES } from './game/defs';
+import { ITEMS } from './game/items';
 import { Game } from './game/game';
 import { circleHitsShape } from './game/shapes';
 import type { GameEvent } from './game/state';
@@ -161,6 +164,10 @@ function handle(ev: GameEvent): void {
   sound.play(ev);
   if (ev.type === 'biome') hud.banner(ev.name);
   else if (ev.type === 'campfire' && ev.first) hud.banner('第一座營火');
+  else if (ev.type === 'bossnear') hud.banner(`${BOSSES[ev.kind].title}・${ENEMIES[ev.kind].name}`, 2.6);
+  else if (ev.type === 'bossphase') hud.banner(`${ENEMIES[ev.kind].name}發怒了`, 2);
+  else if (ev.type === 'bossreset') hud.banner(`${ENEMIES[ev.kind].name}回到巢穴`, 2);
+  else if (ev.type === 'bossdown') hud.banner(`打倒${ENEMIES[ev.kind].name}${ev.item ? `・得到${ITEMS[ev.item].name}` : ''}`, 3.5);
 }
 
 function updateStick(): void {
@@ -192,16 +199,21 @@ function trackFps(now: number): void {
   }
 }
 
+/** Debug hooks for scripted playtests; only exposed with ?debug=1. */
+const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
+let autopilot = false;
+
 let last = performance.now();
 function frame(now: number): void {
   const dt = Math.min((now - last) / 1000, MAX_FRAME);
   last = now;
   trackFps(now);
   if (running && !paused) {
-    const sample = input.sample((sx, sy) => {
+    const manual = input.sample((sx, sy) => {
       const w = renderer.toWorld(sx, sy);
       return Math.atan2(w.y - game.player.y, w.x - game.player.x);
     });
+    const sample = autopilot ? autopilotInput(game, perf.frames) : manual;
     game.step(sample, dt);
     for (const ev of game.drainEvents()) handle(ev);
     fx.update(dt);
@@ -297,7 +309,25 @@ window.__rpg = {
     return { danger, escape, nearest };
   },
   get enemies() {
-    return game.enemies.map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, hp: e.hp, mode: e.mode, telegraph: e.telegraph }));
+    return game.enemies.map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp, mode: e.mode, phase: e.phase, telegraph: e.telegraph, extra: e.extra.length }));
+  },
+  get gold() { return game.gold; },
+  get potions() { return game.potions; },
+  get equipment() { return { ...game.equipment }; },
+  get bag() { return [...game.bag]; },
+  get defeated() { return [...game.defeatedBosses]; },
+  get lairs() { return game.lairs.map((l) => ({ ...l, boss: bossOfBiome(l.biome) ?? null })); },
+  get boss() {
+    const e = game.activeBoss;
+    return e ? { kind: e.kind, hp: e.hp, maxHp: e.maxHp, phase: e.phase, mode: e.mode, level: e.level } : null;
+  },
+  get debug() {
+    if (!DEBUG) return null;
+    return {
+      teleport(x: number, y: number) { game.player.x = x; game.player.y = y; },
+      setLevel(level: number) { game.player.level = Math.max(1, Math.floor(level)); game.refreshMaxHp(); game.player.hp = game.player.maxHp; },
+      setAutopilot(on: boolean) { autopilot = on; },
+    };
   },
 };
 

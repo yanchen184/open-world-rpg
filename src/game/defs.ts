@@ -139,7 +139,9 @@ export const BOLT = { speed: 640, radius: 5 } as const;
 /** Snare radius, seconds before it disarms, and how many may be on the ground at once. */
 export const TRAP = { radius: 30, life: 14, max: 3 } as const;
 
-export type EnemyKind = 'thornback' | 'shellcrab' | 'mistcap' | 'scorpion' | 'frostwolf';
+export type MonsterKind = 'thornback' | 'shellcrab' | 'mistcap' | 'scorpion' | 'frostwolf';
+export type BossKind = 'mossback' | 'redclaw' | 'rimehorn';
+export type EnemyKind = MonsterKind | BossKind;
 
 export interface EnemyDef {
   readonly kind: EnemyKind;
@@ -172,6 +174,16 @@ export const ENEMIES: Readonly<Record<EnemyKind, EnemyDef>> = {
   scorpion: { kind: 'scorpion', name: '沙鞭蠍', hp: 44, speed: 58, radius: 14, damage: 15, xp: 9, aggro: 280, attackRange: 96, windup: 0.8, recover: 0.8, body: '#c27a2c', mark: '#3b2414' },
   // Marks where the hero stands and leaps onto it.
   frostwolf: { kind: 'frostwolf', name: '霜鬃狼', hp: 40, speed: 78, radius: 14, damage: 16, xp: 10, aggro: 320, attackRange: 210, windup: 0.85, recover: 0.9, body: '#9fb8c8', mark: '#ffffff' },
+  // Region bosses; their attacks come from BOSSES in boss.ts, windup / recover here are the defaults.
+  mossback: { kind: 'mossback', name: '苔角古獸', hp: 980, speed: 62, radius: 30, damage: 18, xp: 60, aggro: 380, attackRange: 0, windup: 1, recover: 0.9, body: '#5f7a3a', mark: '#e9dfb8' },
+  redclaw: { kind: 'redclaw', name: '赤鉗沙君', hp: 1000, speed: 64, radius: 30, damage: 17, xp: 70, aggro: 380, attackRange: 0, windup: 1, recover: 0.9, body: '#a8402a', mark: '#f3d9a4' },
+  rimehorn: { kind: 'rimehorn', name: '霜角雪靈', hp: 960, speed: 74, radius: 28, damage: 18, xp: 80, aggro: 380, attackRange: 0, windup: 1, recover: 0.9, body: '#cfe3ee', mark: '#4a6f8c' },
+};
+
+/** Coins a monster drops per level. */
+export const GOLD: Readonly<Record<EnemyKind, number>> = {
+  thornback: 3, shellcrab: 5, mistcap: 3, scorpion: 4, frostwolf: 4,
+  mossback: 60, redclaw: 70, rimehorn: 80,
 };
 
 export const CHARGE = { length: 240, width: 40, speed: 760 } as const;

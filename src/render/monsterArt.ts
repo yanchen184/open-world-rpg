@@ -1,5 +1,7 @@
 import { ENEMIES, LEAP } from '../game/defs';
+import { isBoss } from '../game/boss';
 import { lookAngle } from '../game/enemy';
+import { bossLift, drawBossAura, drawBossBody } from './bossArt';
 import type { Enemy, Player } from '../game/state';
 import { INK } from './chunkArt';
 
@@ -163,10 +165,19 @@ function frostwolf(c: CanvasRenderingContext2D, e: Enemy, fill: string, mark: st
   eye(c, 17 + stretch, -16 + crouch, 1.8, angry);
 }
 
+/** Hit flash for bosses: the body colour pushed halfway to white, so the boss stays recognisable under rapid hits. */
+function paler(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (v: number): number => Math.round(v + (255 - v) * 0.5);
+  return `rgb(${mix((n >> 16) & 255)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
+}
+
 const ART = { thornback, shellcrab, mistcap, scorpion, frostwolf } as const;
+
 
 /** Height the wolf flies at during its leap, 0 on the ground. */
 function airborne(e: Enemy): number {
+  if (isBoss(e.kind)) return bossLift(e);
   if (e.kind !== 'frostwolf' || e.mode !== 'act') return 0;
   const t = Math.min(1, e.modeTime / LEAP.time);
   return Math.sin(t * Math.PI) * 26;
@@ -199,9 +210,13 @@ export function drawMonster(c: CanvasRenderingContext2D, e: Enemy, p: Player, ti
   c.save();
   c.fillStyle = 'rgba(35,26,16,.2)';
   c.beginPath(); c.ellipse(e.x, feet, r * (1 - lift / 60), r * 0.38, 0, 0, TAU); c.fill();
+  const boss = isBoss(e.kind);
+  if (boss) drawBossAura(c, e, x, feet - lift, r, time);
   c.translate(x, feet - lift);
   c.scale(flip, 1);
-  ART[e.kind](c, e, flash ? '#ffffff' : def.body, def.mark, angry, time);
+  const fill = flash ? (boss ? paler(def.body) : '#ffffff') : def.body;
+  if (isBoss(e.kind)) drawBossBody(c, e, e.kind, fill, def.mark, angry, time);
+  else ART[e.kind](c, e, fill, def.mark, angry, time);
   c.restore();
   if (e.stun > 0) {
     c.fillStyle = '#e8d36a';
@@ -226,14 +241,14 @@ export function drawMonster(c: CanvasRenderingContext2D, e: Enemy, p: Player, ti
     c.textAlign = 'center';
     c.fillText('!', x, top - 6);
   }
-  if (e.hp < e.maxHp) {
+  if (!boss && e.hp < e.maxHp) {
     const w = 26;
     c.fillStyle = 'rgba(35,26,16,.55)';
     c.fillRect(x - w / 2, top, w, 4);
     c.fillStyle = ALERT;
     c.fillRect(x - w / 2, top, (w * e.hp) / e.maxHp, 4);
   }
-  if (e.level > 1) {
+  if (!boss && e.level > 1) {
     c.fillStyle = INK;
     c.font = '700 10px system-ui, sans-serif';
     c.textAlign = 'center';

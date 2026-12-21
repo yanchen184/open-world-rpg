@@ -1,5 +1,5 @@
 import { hash3 } from '../core/rng';
-import { CHUNK_SIZE, type Biome } from '../world/terrain';
+import { CHUNK_SIZE, nearLair, type Biome } from '../world/terrain';
 import { chunkOf, type World } from '../world/world';
 import { enemyLevelAt, type EnemyKind } from './defs';
 import { createEnemy } from './enemy';
@@ -14,6 +14,8 @@ const MIX: Readonly<Record<Exclude<Biome, 'water'>, readonly (readonly [EnemyKin
 
 /** No monsters this close to the world spawn point. */
 export const SAFE_RADIUS = 350;
+/** No regular monsters within this distance of a boss lair. */
+export const LAIR_QUIET = 340;
 /** Never pop a monster into view right next to the hero. */
 const MIN_SPAWN_GAP = 380;
 /** A killed monster's slot refills after this many seconds. */
@@ -87,6 +89,7 @@ export class Spawner {
           const due = this.respawnAt.get(s.slot);
           if (due !== undefined && due > now) continue;
           if (Math.hypot(s.x - this.originX, s.y - this.originY) < SAFE_RADIUS) continue;
+          if (nearLair(s.x, s.y, this.seed, LAIR_QUIET)) continue;
           if (Math.hypot(s.x - heroX, s.y - heroY) < MIN_SPAWN_GAP) continue;
           this.respawnAt.delete(s.slot);
           const level = enemyLevelAt(Math.hypot(s.x - this.originX, s.y - this.originY));

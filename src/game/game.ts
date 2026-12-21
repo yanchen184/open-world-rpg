@@ -1,10 +1,12 @@
 import { angleDiff } from '../core/math';
-import { BIOME_NAME, findSpawn, type Biome } from '../world/terrain';
+import { BIOME_NAME, findSpawn, lairsFor, type Biome, type Lair } from '../world/terrain';
 import { World } from '../world/world';
 import {
-  DEATH_XP_KEEP, ENEMIES, HEROES, HP_PER_LEVEL, powerAt, REGEN_DELAY, REGEN_RATE,
-  RESPAWN_DELAY, RESPAWN_IFRAMES, scaleXp, TRAP, xpToNext, type EnemyKind, type HeroId, type SwingDef,
+  DEATH_XP_KEEP, ENEMIES, enemyLevelAt, GOLD, HEROES, heroMaxHp, HP_PER_LEVEL, powerAt, REGEN_DELAY, REGEN_RATE,
+  RESPAWN_DELAY, RESPAWN_IFRAMES, scaleXp, TRAP, xpToNext, type BossKind, type EnemyKind, type HeroId, type SwingDef,
 } from './defs';
+import { BOSSES, bossOfBiome, enterRage, isBoss, LAIR_WAKE } from './boss';
+import { equip, gearHp, gearPower, itemScore, ITEMS, NO_GEAR, type Equipment, type ItemId } from './items';
 import { createEnemy, stunEnemy, updateEnemy } from './enemy';
 import { stepBolts, stepTraps } from './projectiles';
 import { createPlayer, currentSwing, updatePlayer } from './player';
@@ -28,6 +30,11 @@ const SPAWNER_INTERVAL = 0.25;
 const MAX_STEP = 1 / 30;
 const SEPARATION_GAP = 6;
 const SEPARATION_SPEED = 140;
+/** Hit-stop and shake when a boss falls, and when it enters its second stage. */
+const BOSS_DOWN_IMPACT = { hitstop: 0.38, shake: 18 } as const;
+const BOSS_RAGE_IMPACT = { hitstop: 0.14, shake: 10 } as const;
+/** Knockback a boss still takes, as a fraction. */
+const BOSS_KNOCKBACK = 0.1;
 
 export class Game {
   readonly world: World;
@@ -46,6 +53,13 @@ export class Game {
   private nextArenaId = 1_000_000;
   bolts: Bolt[] = [];
   traps: Trap[] = [];
+  gold = 0;
+  potions = 0;
+  equipment: Equipment = NO_GEAR;
+  /** Items carried, worn or not. */
+  bag: ItemId[] = [];
+  readonly defeatedBosses = new Set<BossKind>();
+  readonly lairs: readonly Lair[];
 
   constructor(readonly seed: number, hero: HeroId, readonly options: GameOptions = { spawn: true }) {
     this.world = new World(seed);
@@ -53,6 +67,7 @@ export class Game {
     this.player = createPlayer(hero, HEROES[hero].name, this.origin.x, this.origin.y);
     this.spawner = new Spawner(seed, this.origin.x, this.origin.y);
     this.biome = this.world.biome(this.origin.x, this.origin.y);
+    this.lairs = lairsFor(seed);
     if (options.spawn) this.spawner.update(this.world, this.player.x, this.player.y, 0);
   }
 
@@ -130,8 +145,34 @@ export class Game {
     if (this.options.spawn && this.spawnerClock <= 0) {
       this.spawnerClock = SPAWNER_INTERVAL;
       this.spawner.update(this.world, p.x, p.y, this.time);
+      this.wakeBosses();
       this.world.evictFar(p.x, p.y);
     }
+  }
+
+  /** The boss currently fighting the hero, if any. */
+  get activeBoss(): Enemy | null {
+    return this.enemies.find((e) => isBoss(e.kind) && e.mode !== 'dead' && (e.mode !== 'idle' || e.hp < e.maxHp)) ?? null;
+  }
+
+  /** Puts each undefeated boss in its lair while the hero is near it. */
+  private wakeBosses(): void {
+    const p = this.player;
+    for (const lair of this.lairs) {
+      const kind = bossOfBiome(lair.biome);
+      if (!kind || this.defeatedBosses.has(kind)) continue;
+      if (Math.hypot(lair.x - p.x, lair.y - p.y) > LAIR_WAKE) continue;
+      if (this.spawner.enemies.some((e) => e.kind === kind)) continue;
+      this.spawnBoss(kind, lair);
+    }
+  }
+
+  /** The boss of a lair, one level above the monsters around it. */
+  spawnBoss(kind: BossKind, lair: Lair): Enemy {
+    const level = enemyLevelAt(Math.hypot(lair.x - this.origin.x, lair.y - this.origin.y)) + 1;
+    const e = createEnemy(this.nextArenaId++, `boss-${kind}`, kind, level, lair.x, lair.y);
+    this.spawner.enemies.push(e);
+    return e;
   }
 
   /** Overlapping monsters drift apart so a pack stays readable. Monsters mid-attack are left alone so a warning never drifts off its owner. */
@@ -180,7 +221,7 @@ export class Game {
     const p = this.player;
     const s = currentSwing(p);
     if (!s) return;
-    const damage = Math.round(s.damage * powerAt(p.level));
+    const damage = Math.round(s.damage * powerAt(p.level) * (1 + gearPower(this.equipment)));
     if (s.kind === 'shot') {
       this.bolts.push({
         id: this.nextShotId++, x: p.x + Math.cos(p.facing) * (p.r + 4), y: p.y + Math.sin(p.facing) * (p.r + 4),
@@ -241,7 +282,8 @@ export class Game {
     e.flash = 0.12;
     const away = Math.atan2(e.y - fromY, e.x - fromX);
     // Monsters mid-attack are committed: they flinch but are not pushed off their telegraph.
-    const push = (e.mode === 'windup' || e.mode === 'act') && stun <= 0 ? knockback * 0.25 : knockback;
+    const committed = (e.mode === 'windup' || e.mode === 'act') && stun <= 0 ? knockback * 0.25 : knockback;
+    const push = isBoss(e.kind) ? knockback * BOSS_KNOCKBACK : committed;
     e.vx = Math.cos(away) * push * 6;
     e.vy = Math.sin(away) * push * 6;
     const kill = e.hp <= 0;
@@ -250,6 +292,10 @@ export class Game {
     if (kill) {
       this.killEnemy(e);
       return;
+    }
+    if (enterRage(e)) {
+      this.events.push({ type: 'bossphase', kind: e.kind as BossKind, x: e.x, y: e.y });
+      this.impact(BOSS_RAGE_IMPACT.hitstop, BOSS_RAGE_IMPACT.shake);
     }
     if (stunEnemy(e, stun)) this.events.push({ type: 'stun', x: e.x, y: e.y });
     if (e.mode === 'idle') e.mode = 'chase';
@@ -261,10 +307,46 @@ export class Game {
     e.modeTime = 0;
     e.deadTime = 0;
     e.telegraph = null;
+    e.extra = [];
     this.stats.kills++;
     const xp = scaleXp(ENEMIES[e.kind].xp, e.level);
+    const gold = GOLD[e.kind] * e.level;
+    this.gold += gold;
     this.events.push({ type: 'xp', x: e.x, y: e.y, amount: xp });
+    if (isBoss(e.kind)) this.bossDown(e.kind, e, gold);
+    else this.events.push({ type: 'gold', x: e.x, y: e.y, amount: gold });
     this.gainXp(xp);
+  }
+
+  private bossDown(kind: BossKind, e: Enemy, gold: number): void {
+    this.defeatedBosses.add(kind);
+    const drop = BOSSES[kind].drop;
+    const item = this.bag.includes(drop) ? null : drop;
+    if (item) this.takeItem(item);
+    this.impact(BOSS_DOWN_IMPACT.hitstop, BOSS_DOWN_IMPACT.shake);
+    this.events.push({ type: 'bossdown', kind, x: e.x, y: e.y, gold, item });
+  }
+
+  /** Adds an item to the bag and wears it if it beats what is worn in that slot. */
+  takeItem(id: ItemId): void {
+    this.bag = [...this.bag, id];
+    const worn = this.equipment[ITEMS[id].slot];
+    if (!worn || itemScore(id) > itemScore(worn)) this.wear(id);
+  }
+
+  wear(id: ItemId): void {
+    if (!this.bag.includes(id)) return;
+    this.equipment = equip(this.equipment, id);
+    this.refreshMaxHp();
+  }
+
+  /** Max HP from hero, level and gear; current HP keeps its share. */
+  refreshMaxHp(): void {
+    const p = this.player;
+    const next = heroMaxHp(p.hero) + HP_PER_LEVEL * (p.level - 1) + gearHp(this.equipment);
+    if (next === p.maxHp) return;
+    p.hp = Math.min(next, Math.max(1, Math.round((p.hp * next) / p.maxHp)));
+    p.maxHp = next;
   }
 
   gainXp(amount: number): void {
