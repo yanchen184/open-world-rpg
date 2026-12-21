@@ -59,6 +59,8 @@ export class Sound {
         [392, 523, 659, 784, 1046].forEach((f, i) => this.tone('triangle', f, f, 0.2, 0.25, 0.3 + i * 0.1));
         break;
       case 'respawn': this.tone('sine', 330, 660, 0.35, 0.2); break;
+      case 'heal': this.tone('sine', 523, 784, 0.3, 0.18); break;
+      case 'trade': this.tone('triangle', ev.gold > 0 ? 1320 : 990, ev.gold > 0 ? 1760 : 1320, 0.08, 0.14); break;
       default: break;
     }
   }

@@ -28,6 +28,7 @@ export function createPlayer(hero: Player['hero'], name: string, x: number, y: n
     deadTime: 0,
     respawnX: x,
     respawnY: y,
+    safe: false,
     stride: 0,
     moving: false,
   };

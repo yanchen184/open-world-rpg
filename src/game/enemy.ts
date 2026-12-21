@@ -109,7 +109,7 @@ function moveToward(e: Enemy, tx: number, ty: number, speed: number, dt: number,
 function updateIdle(e: Enemy, p: Player, dt: number, world: World): void {
   const def = ENEMIES[e.kind];
   const dHero = Math.hypot(p.x - e.x, p.y - e.y);
-  if (p.mode !== 'dead' && dHero < def.aggro) {
+  if (p.mode !== 'dead' && !p.safe && dHero < def.aggro) {
     setMode(e, 'chase');
     return;
   }
@@ -129,7 +129,7 @@ function updateIdle(e: Enemy, p: Player, dt: number, world: World): void {
 function updateChase(e: Enemy, p: Player, dt: number, world: World): void {
   const def = ENEMIES[e.kind];
   const dHero = Math.hypot(p.x - e.x, p.y - e.y);
-  if (p.mode === 'dead' || dHero > def.aggro * 1.6 || Math.hypot(e.x - e.homeX, e.y - e.homeY) > LEASH) {
+  if (p.mode === 'dead' || p.safe || dHero > def.aggro * 1.6 || Math.hypot(e.x - e.homeX, e.y - e.homeY) > LEASH) {
     setMode(e, 'idle');
     e.dir = Math.atan2(e.homeY - e.y, e.homeX - e.x);
     return;

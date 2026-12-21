@@ -119,6 +119,10 @@ export class Fx {
         this.ring(heroX, heroY, 50, '#e0782a', 0.5);
         this.text(heroX, heroY - 40, '營火點亮・重生點已更新', '#a24a10', 14, 1.6);
         break;
+      case 'heal':
+        this.ring(ev.x, ev.y, 44, '#3f8f5a', 0.5);
+        this.text(ev.x, ev.y - 40, `+${ev.amount}`, '#2f7a46', 19, 1.0);
+        break;
       default:
         break;
     }

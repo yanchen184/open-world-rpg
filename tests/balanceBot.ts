@@ -2,6 +2,7 @@ import { type EnemyKind, type HeroId } from '../src/game/defs';
 import { Game } from '../src/game/game';
 import { autopilotInput } from '../src/game/autopilot';
 import { findSpawn, nearLair } from '../src/world/terrain';
+import { TOWN_RADIUS } from '../src/game/town';
 import type { World } from '../src/world/world';
 
 export const ROSTER: readonly EnemyKind[] = ['thornback', 'shellcrab', 'mistcap', 'scorpion', 'frostwolf'];
@@ -52,6 +53,7 @@ export function arena(seed: number, world: World): { x: number; y: number } {
     const x = s.x + ((i % 20) - 10) * 140;
     const y = s.y + (Math.floor(i / 20) - 10) * 140;
     if (nearLair(x, y, seed, LAIR_AVOID)) continue;
+    if (Math.hypot(x - s.x, y - s.y) < TOWN_RADIUS + ARENA_R) continue;
     const score = openness(world, x, y, ARENA_R);
     if (score > bestScore) {
       bestScore = score;
