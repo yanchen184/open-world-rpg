@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>無垠野 美術風格小樣</title>
+<style>
+  body { margin: 0; background: #222; color: #eee; font-family: system-ui, sans-serif; }
+  .s { padding: 12px; }
+  h2 { margin: 4px 0 8px; font-size: 18px; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<div class="s" id="a"><h2>A　剪紙層疊</h2><canvas width="720" height="480"></canvas></div>
+<div class="s" id="b"><h2>B　手繪等高線地圖</h2><canvas width="720" height="480"></canvas></div>
+<div class="s" id="c"><h2>C　夜光描線</h2><canvas width="720" height="480"></canvas></div>
+<script>
+const T = 24, W = 720, H = 480;
+function hash(x, y, s) { let h = (x * 374761393 + y * 668265263 + s * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function smooth(t) { return t * t * (3 - 2 * t); }
+function noise(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), xf = smooth(x - xi), yf = smooth(y - yi);
+  const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s);
+  return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf; }
+function elev(x, y) { return noise(x / 9, y / 9, 1) * 0.7 + noise(x / 3, y / 3, 2) * 0.3; }
+function heat(x, y) { return x / 30 + noise(x / 14, y / 14, 3) * 0.6; }
+function tile(x, y) { const e = elev(x, y); if (e < 0.3) return 'water'; return heat(x, y) > 0.85 ? 'sand' : 'grass'; }
+const cols = W / T, rows = H / T;
+const props = [];
+for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const t = tile(x, y); const r = hash(x, y, 9);
+  if (t === 'grass' && r < 0.08) props.push({ k: 'tree', x: x * T + 12, y: y * T + 12 });
+  else if (t === 'sand' && r < 0.05) props.push({ k: 'rock', x: x * T + 12, y: y * T + 12 }); }
+const hero = { x: 300, y: 250 }, crab = { x: 470, y: 300 }, boar = { x: 200, y: 140 }, shroom = { x: 560, y: 120 };
+
+// ---------- A: paper cut ----------
+(function () {
+  const c = document.querySelector('#a canvas').getContext('2d');
+  const pal = { grass: '#9fc98a', sand: '#e8c98f', water: '#6fb3c9' };
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { c.fillStyle = pal[tile(x, y)]; c.fillRect(x * T, y * T, T, T); }
+  // layered edge shadow on land next to water
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (tile(x, y) === 'water' && y > 0 && tile(x, y - 1) !== 'water') { c.fillStyle = '#4e8aa0'; c.fillRect(x * T, y * T, T, 6); }
+  // paper speckle
+  for (let i = 0; i < 2500; i++) { c.fillStyle = `rgba(255,255,255,${hash(i, 3, 4) * 0.12})`; c.fillRect(hash(i, 1, 5) * W, hash(i, 2, 5) * H, 2, 2); }
+  const cut = (draw, dx = 3, dy = 4) => { c.save(); c.translate(dx, dy); c.fillStyle = 'rgba(40,30,20,.28)'; draw(true); c.restore(); draw(false); };
+  const blob = (x, y, r, n, seed) => { c.beginPath(); for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, rr = r * (0.85 + hash(i, seed, 7) * 0.3); c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.fill(); };
+  for (const p of props) cut(sh => { if (p.k === 'tree') { if (!sh) c.fillStyle = '#4f8f5a'; blob(p.x, p.y - 6, 14, 9, p.x); if (!sh) { c.fillStyle = '#6fae6c'; blob(p.x - 3, p.y - 9, 8, 7, p.y); } }
+    else { if (!sh) c.fillStyle = '#b9a58a'; blob(p.x, p.y, 10, 6, p.x); } });
+  // telegraphs
+  c.fillStyle = 'rgba(214,72,52,.22)'; c.beginPath(); c.arc(crab.x, crab.y, 64, 0, 7); c.fill();
+  c.strokeStyle = '#d64834'; c.lineWidth = 3; c.setLineDash([10, 6]); c.stroke(); c.setLineDash([]);
+  c.fillStyle = 'rgba(214,72,52,.4)'; c.beginPath(); c.arc(crab.x, crab.y, 40, 0, 7); c.fill();
+  c.save(); c.translate(boar.x, boar.y); c.rotate(0.5); c.fillStyle = 'rgba(214,72,52,.25)'; c.fillRect(0, -16, 170, 32); c.strokeStyle = '#d64834'; c.strokeRect(0, -16, 170, 32); c.restore();
+  // hero 包柏: orange scarf, twin blades
+  cut(sh => { if (!sh) c.fillStyle = '#2f3f6b'; blob(hero.x, hero.y, 13, 10, 1); if (!sh) { c.fillStyle = '#f4d3b0'; c.beginPath(); c.arc(hero.x + 2, hero.y - 6, 7, 0, 7); c.fill(); c.fillStyle = '#ff8a3d'; c.fillRect(hero.x - 10, hero.y - 1, 20, 5); } });
+  c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(hero.x, hero.y, 30, -0.9, 0.7); c.stroke();
+  cut(sh => { if (!sh) c.fillStyle = '#8a5a3c'; blob(crab.x, crab.y, 16, 8, 3); if (!sh) { c.fillStyle = '#c98b5e'; blob(crab.x, crab.y - 3, 9, 6, 4); } });
+  cut(sh => { if (!sh) c.fillStyle = '#7b4f8f'; blob(boar.x, boar.y, 13, 7, 5); if (!sh) { c.fillStyle = '#fff'; c.fillRect(boar.x + 6, boar.y - 4, 6, 3); } });
+  cut(sh => { if (!sh) c.fillStyle = '#e06a5a'; c.beginPath(); c.arc(shroom.x, shroom.y - 4, 12, Math.PI, 0); c.fill(); if (!sh) { c.fillStyle = '#f6e7cf'; c.fillRect(shroom.x - 5, shroom.y - 4, 10, 12); } });
+  c.fillStyle = 'rgba(214,72,52,.3)'; c.beginPath(); c.arc(hero.x + 40, hero.y + 30, 34, 0, 7); c.fill();
+})();
+
+// ---------- B: contour map ----------
+(function () {
+  const c = document.querySelector('#b canvas').getContext('2d');
+  c.fillStyle = '#efe6cf'; c.fillRect(0, 0, W, H);
+  const step = 6;
+  for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) { const tx = x / T, ty = y / T, e = elev(tx, ty), t = tile(Math.floor(tx), Math.floor(ty));
+    const band = Math.floor(e * 8); c.fillStyle = t === 'water' ? `hsl(195,45%,${62 + band * 3}%)` : t === 'sand' ? `hsl(38,55%,${70 + band * 2}%)` : `hsl(${95 + band * 4},32%,${58 + band * 3}%)`; c.fillRect(x, y, step, step); }
+  c.strokeStyle = 'rgba(80,60,40,.45)'; c.lineWidth = 1.2;
+  for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) { const a = Math.floor(elev(x / T, y / T) * 8), b = Math.floor(elev((x + 3) / T, y / T) * 8), d = Math.floor(elev(x / T, (y + 3) / T) * 8); if (a !== b || a !== d) { c.fillStyle = 'rgba(80,60,40,.5)'; c.fillRect(x, y, 1.5, 1.5); } }
+  for (const p of props) { c.strokeStyle = '#3d3020'; c.lineWidth = 2; if (p.k === 'tree') { c.fillStyle = '#5d8a4a'; c.beginPath(); c.arc(p.x, p.y - 4, 10, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(p.x, p.y + 6); c.lineTo(p.x, p.y + 11); c.stroke(); } else { c.fillStyle = '#a89a80'; c.beginPath(); c.moveTo(p.x - 9, p.y + 5); c.lineTo(p.x - 3, p.y - 7); c.lineTo(p.x + 8, p.y - 2); c.lineTo(p.x + 9, p.y + 6); c.closePath(); c.fill(); c.stroke(); } }
+  const hatch = (path) => { c.save(); path(); c.clip(); c.strokeStyle = 'rgba(190,40,30,.55)'; c.lineWidth = 2; for (let i = -W; i < W; i += 8) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + H, H); c.stroke(); } c.restore(); path(); c.strokeStyle = '#be281e'; c.lineWidth = 2.5; c.stroke(); };
+  hatch(() => { c.beginPath(); c.arc(crab.x, crab.y, 64, 0, 7); });
+  hatch(() => { c.beginPath(); c.save(); c.translate(boar.x, boar.y); c.rotate(0.5); c.rect(0, -16, 170, 32); c.restore(); });
+  hatch(() => { c.beginPath(); c.arc(hero.x + 40, hero.y + 30, 34, 0, 7); });
+  const token = (x, y, fill, ring, label) => { c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(x, y + 12, 13, 5, 0, 0, 7); c.fill(); c.fillStyle = fill; c.strokeStyle = '#231a10'; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, 13, 0, 7); c.fill(); c.stroke(); c.fillStyle = ring; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); c.fillStyle = '#231a10'; c.font = 'bold 12px system-ui'; c.textAlign = 'center'; c.fillText(label, x, y - 18); };
+  token(hero.x, hero.y, '#2f5d8f', '#ff8a3d', '包柏'); token(crab.x, crab.y, '#8a5a3c', '#e4c39a', ''); token(boar.x, boar.y, '#6b3f7f', '#fff', ''); token(shroom.x, shroom.y, '#c9483a', '#f6e7cf', '');
+  c.strokeStyle = '#231a10'; c.lineWidth = 3; c.beginPath(); c.arc(hero.x, hero.y, 30, -0.9, 0.7); c.stroke();
+})();
+
+// ---------- C: neon line ----------
+(function () {
+  const c = document.querySelector('#c canvas').getContext('2d');
+  c.fillStyle = '#0d1020'; c.fillRect(0, 0, W, H);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const t = tile(x, y); c.fillStyle = t === 'water' ? '#0a1a33' : t === 'sand' ? '#1d1626' : '#0f1c22'; c.fillRect(x * T, y * T, T, T);
+    c.fillStyle = t === 'water' ? 'rgba(80,160,255,.25)' : t === 'sand' ? 'rgba(255,170,90,.18)' : 'rgba(90,255,180,.14)'; c.fillRect(x * T + 11, y * T + 11, 2, 2); }
+  c.shadowBlur = 12;
+  const glow = (col, f) => { c.strokeStyle = col; c.shadowColor = col; c.lineWidth = 2; f(); };
+  for (const p of props) glow(p.k === 'tree' ? '#46f0a0' : '#ffb35a', () => { c.beginPath(); if (p.k === 'tree') { c.moveTo(p.x, p.y - 14); c.lineTo(p.x - 9, p.y + 6); c.lineTo(p.x + 9, p.y + 6); c.closePath(); } else c.arc(p.x, p.y, 8, 0, 7); c.stroke(); });
+  glow('#ff3d6e', () => { c.fillStyle = 'rgba(255,61,110,.15)'; c.beginPath(); c.arc(crab.x, crab.y, 64, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.arc(hero.x + 40, hero.y + 30, 34, 0, 7); c.fill(); c.stroke(); c.save(); c.translate(boar.x, boar.y); c.rotate(0.5); c.fillRect(0, -16, 170, 32); c.strokeRect(0, -16, 170, 32); c.restore(); });
+  glow('#5ad8ff', () => { c.beginPath(); c.arc(hero.x, hero.y, 12, 0, 7); c.stroke(); c.beginPath(); c.arc(hero.x, hero.y, 30, -0.9, 0.7); c.lineWidth = 4; c.stroke(); });
+  glow('#ffd25a', () => { c.beginPath(); c.arc(crab.x, crab.y, 15, 0, 7); c.stroke(); });
+  glow('#c86bff', () => { c.beginPath(); c.arc(boar.x, boar.y, 12, 0, 7); c.stroke(); });
+  glow('#ff7a3d', () => { c.beginPath(); c.arc(shroom.x, shroom.y, 12, Math.PI, 0); c.closePath(); c.stroke(); });
+  c.shadowBlur = 0;
+})();
+</script>
+</body>
+</html>

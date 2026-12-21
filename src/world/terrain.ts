@@ -1,0 +1,105 @@
+import { fbm, hash3 } from '../core/rng';
+
+/** World units per terrain cell. Walkability and colour are sampled on this grid. */
+export const CELL = 8;
+/** Cells per chunk side; a chunk is CHUNK_CELLS * CELL world units wide. */
+export const CHUNK_CELLS = 64;
+export const CHUNK_SIZE = CELL * CHUNK_CELLS;
+
+export type Biome = 'water' | 'meadow' | 'dunes' | 'frost';
+
+export const BIOME_NAME: Readonly<Record<Biome, string>> = {
+  water: '靜水',
+  meadow: '青嵐草原',
+  dunes: '赤砂荒原',
+  frost: '霜脊高地',
+};
+
+const WATER_LEVEL = 0.34;
+const FROST_LEVEL = 0.72;
+
+/** Elevation in [0, 1). Large features ~1100 units across, so lakes and ridges are worth walking around. */
+export function elevation(x: number, y: number, seed: number): number {
+  return fbm(x / 1100, y / 1100, 1, seed) * 0.8 + fbm(x / 260, y / 260, 2, seed) * 0.2;
+}
+
+/** Heat in [0, 1). Changes slowly so each biome is a region, not noise. */
+export function heat(x: number, y: number, seed: number): number {
+  return fbm(x / 2600, y / 2600, 3, seed);
+}
+
+export function biomeAt(x: number, y: number, seed: number): Biome {
+  const e = elevation(x, y, seed);
+  if (e < WATER_LEVEL) return 'water';
+  if (e > FROST_LEVEL) return 'frost';
+  return heat(x, y, seed) > 0.52 ? 'dunes' : 'meadow';
+}
+
+/** Contour band index (0–9) used for map colouring and contour lines. */
+export function band(x: number, y: number, seed: number): number {
+  return Math.floor(elevation(x, y, seed) * 10);
+}
+
+export type PropKind = 'tree' | 'rock' | 'cactus' | 'pine' | 'campfire';
+
+export interface Prop {
+  readonly id: string;
+  readonly kind: PropKind;
+  readonly x: number;
+  readonly y: number;
+  /** Collision radius; 0 means walk-through. */
+  readonly r: number;
+}
+
+const PROP_GRID = 48;
+
+const PROP_BY_BIOME: Readonly<Record<Exclude<Biome, 'water'>, readonly [PropKind, number, number][]>> = {
+  // [kind, probability per grid slot, radius]
+  meadow: [['tree', 0.16, 11], ['rock', 0.03, 9]],
+  dunes: [['cactus', 0.07, 8], ['rock', 0.06, 10]],
+  frost: [['pine', 0.14, 10], ['rock', 0.05, 10]],
+};
+
+/** Props for one chunk, deterministic from the seed. One slot per 48×48 area, jittered. */
+export function chunkProps(cx: number, cy: number, seed: number): Prop[] {
+  const props: Prop[] = [];
+  const per = CHUNK_SIZE / PROP_GRID;
+  for (let gy = 0; gy < per; gy++) {
+    for (let gx = 0; gx < per; gx++) {
+      const sx = cx * per + gx;
+      const sy = cy * per + gy;
+      const x = sx * PROP_GRID + 8 + hash3(sx, sy, 11, seed) * (PROP_GRID - 16);
+      const y = sy * PROP_GRID + 8 + hash3(sx, sy, 12, seed) * (PROP_GRID - 16);
+      const biome = biomeAt(x, y, seed);
+      if (biome === 'water') continue;
+      const roll = hash3(sx, sy, 13, seed);
+      if (roll < 0.006 && Math.abs(sx) + Math.abs(sy) > 6) {
+        props.push({ id: `f${sx},${sy}`, kind: 'campfire', x, y, r: 0 });
+        continue;
+      }
+      let acc = 0.006;
+      for (const [kind, p, r] of PROP_BY_BIOME[biome]) {
+        acc += p;
+        if (roll < acc) {
+          props.push({ id: `p${sx},${sy}`, kind, x, y, r });
+          break;
+        }
+      }
+    }
+  }
+  return props;
+}
+
+/** Nearest land point to (0, 0) searched on a spiral, so the hero never starts in water. */
+export function findSpawn(seed: number): { x: number; y: number } {
+  for (let ring = 0; ring < 200; ring++) {
+    const steps = Math.max(1, ring * 8);
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const x = Math.round(Math.cos(a) * ring * 40);
+      const y = Math.round(Math.sin(a) * ring * 40);
+      if (biomeAt(x, y, seed) !== 'water' && biomeAt(x + 60, y, seed) !== 'water' && biomeAt(x - 60, y, seed) !== 'water') return { x, y };
+    }
+  }
+  return { x: 0, y: 0 };
+}

@@ -1,0 +1,12 @@
+import { chromium } from '@playwright/test';
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+const out = process.argv[2];
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 760, height: 1600 } });
+await page.goto(pathToFileURL(path.resolve('art-samples/samples.html')).href);
+for (const id of ['a', 'b', 'c']) await page.locator(`#${id}`).screenshot({ path: path.join(out, `style-${id}.png`) });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await browser.close();
+console.log('ok', errors.length);
