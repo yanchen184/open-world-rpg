@@ -1,0 +1,185 @@
+import { clamp } from '../core/math';
+import { ENEMIES } from '../game/defs';
+import type { Game } from '../game/game';
+import type { Enemy } from '../game/state';
+import type { Shape } from '../game/shapes';
+import { CHUNK_SIZE } from '../world/terrain';
+import { chunkOf } from '../world/world';
+import { INK, PAPER, paintChunk } from './chunkArt';
+import type { Fx } from './fx';
+import { drawEnemy, drawPlayer, drawProp } from './sprites';
+
+/** New chunk paintings allowed per frame, so walking into new land never stalls a frame for long. */
+const PAINTS_PER_FRAME = 2;
+const MAX_DPR = 2;
+const RED = '#be281e';
+
+function hatchPattern(c: CanvasRenderingContext2D): CanvasPattern | null {
+  const tile = document.createElement('canvas');
+  tile.width = 12;
+  tile.height = 12;
+  const t = tile.getContext('2d');
+  if (!t) return null;
+  t.strokeStyle = 'rgba(190,40,30,.7)';
+  t.lineWidth = 2;
+  t.beginPath();
+  t.moveTo(-3, 15); t.lineTo(15, -3);
+  t.moveTo(-3, 3); t.lineTo(3, -3);
+  t.moveTo(9, 15); t.lineTo(15, 9);
+  t.stroke();
+  return c.createPattern(tile, 'repeat');
+}
+
+function shapePath(c: CanvasRenderingContext2D, s: Shape, scale: number): void {
+  c.beginPath();
+  if (s.kind === 'circle') {
+    c.arc(s.x, s.y, s.r * scale, 0, Math.PI * 2);
+  } else {
+    const cos = Math.cos(s.angle);
+    const sin = Math.sin(s.angle);
+    const w = s.width / 2;
+    const l = s.length * scale;
+    c.moveTo(s.x - sin * w, s.y + cos * w);
+    c.lineTo(s.x + cos * l - sin * w, s.y + sin * l + cos * w);
+    c.lineTo(s.x + cos * l + sin * w, s.y + sin * l - cos * w);
+    c.lineTo(s.x + sin * w, s.y - cos * w);
+    c.closePath();
+  }
+}
+
+export class Renderer {
+  private readonly c: CanvasRenderingContext2D;
+  private readonly chunks = new Map<string, HTMLCanvasElement>();
+  private readonly hatch: CanvasPattern | null;
+  private camX = 0;
+  private camY = 0;
+  private width = 0;
+  private height = 0;
+  private dpr = 1;
+  zoom = 1;
+
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly seed: number) {
+    const c = canvas.getContext('2d', { alpha: false });
+    if (!c) throw new Error('Canvas 2D is not available');
+    this.c = c;
+    this.hatch = hatchPattern(c);
+    this.resize();
+  }
+
+  resize(): void {
+    this.dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
+    this.width = this.canvas.clientWidth;
+    this.height = this.canvas.clientHeight;
+    this.canvas.width = Math.round(this.width * this.dpr);
+    this.canvas.height = Math.round(this.height * this.dpr);
+    this.zoom = clamp(Math.min(this.width, this.height) / 440, 0.85, 1.6);
+  }
+
+  snapCamera(x: number, y: number): void {
+    this.camX = x;
+    this.camY = y;
+  }
+
+  /** Screen (CSS px) to world coordinates. */
+  toWorld(sx: number, sy: number): { x: number; y: number } {
+    return { x: this.camX + (sx - this.width / 2) / this.zoom, y: this.camY + (sy - this.height / 2) / this.zoom };
+  }
+
+  draw(game: Game, fx: Fx, dt: number, time: number): void {
+    const c = this.c;
+    const p = game.player;
+    const follow = 1 - Math.exp(-dt * 9);
+    this.camX += (p.x - this.camX) * follow;
+    this.camY += (p.y - this.camY) * follow;
+    const sh = game.shake;
+    const shakeX = sh > 0 ? (Math.random() - 0.5) * sh * 2 : 0;
+    const shakeY = sh > 0 ? (Math.random() - 0.5) * sh * 2 : 0;
+
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = PAPER;
+    c.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    const scale = this.zoom * this.dpr;
+    c.setTransform(scale, 0, 0, scale, this.width * this.dpr / 2 - (this.camX + shakeX) * scale, this.height * this.dpr / 2 - (this.camY + shakeY) * scale);
+
+    const halfW = this.width / 2 / this.zoom + 40;
+    const halfH = this.height / 2 / this.zoom + 40;
+    const view = { x0: this.camX - halfW, y0: this.camY - halfH, x1: this.camX + halfW, y1: this.camY + halfH };
+    this.drawGround(view);
+    this.drawTelegraphs(game.enemies);
+
+    const props = game.world.propsNear(this.camX, this.camY, Math.max(halfW, halfH) + 24)
+      .filter((pr) => pr.x > view.x0 && pr.x < view.x1 && pr.y > view.y0 && pr.y < view.y1);
+    const flat = props.filter((pr) => pr.kind === 'campfire');
+    for (const pr of flat) drawProp(c, pr, game.litCampfires.has(pr.id), time);
+
+    const drawables: { y: number; draw: () => void }[] = [];
+    for (const pr of props) if (pr.kind !== 'campfire') drawables.push({ y: pr.y, draw: () => drawProp(c, pr, false, time) });
+    for (const e of game.enemies) drawables.push({ y: e.y, draw: () => drawEnemy(c, e, p, time) });
+    drawables.push({ y: p.y, draw: () => drawPlayer(c, p, time) });
+    drawables.sort((a, b) => a.y - b.y);
+    for (const d of drawables) d.draw();
+
+    if (p.mode !== 'dead') {
+      c.font = '700 12px system-ui, sans-serif';
+      c.textAlign = 'center';
+      c.lineWidth = 3;
+      c.strokeStyle = PAPER;
+      c.strokeText(p.name, p.x, p.y - 22);
+      c.fillStyle = INK;
+      c.fillText(p.name, p.x, p.y - 22);
+    }
+    fx.draw(c);
+  }
+
+  private drawGround(view: { x0: number; y0: number; x1: number; y1: number }): void {
+    let painted = 0;
+    const cx0 = chunkOf(view.x0);
+    const cx1 = chunkOf(view.x1);
+    const cy0 = chunkOf(view.y0);
+    const cy1 = chunkOf(view.y1);
+    const wanted = new Set<string>();
+    for (let cy = cy0; cy <= cy1; cy++) {
+      for (let cx = cx0; cx <= cx1; cx++) {
+        const key = `${cx},${cy}`;
+        wanted.add(key);
+        let art = this.chunks.get(key);
+        if (!art && painted < PAINTS_PER_FRAME) {
+          art = paintChunk(cx, cy, this.seed);
+          this.chunks.set(key, art);
+          painted++;
+        }
+        // Overdraw by a pixel so seams never show at fractional zoom.
+        if (art) this.c.drawImage(art, cx * CHUNK_SIZE - 0.5, cy * CHUNK_SIZE - 0.5, CHUNK_SIZE + 1, CHUNK_SIZE + 1);
+      }
+    }
+    if (this.chunks.size > 40) {
+      for (const key of this.chunks.keys()) if (!wanted.has(key) && this.chunks.size > 30) this.chunks.delete(key);
+    }
+  }
+
+  private drawTelegraphs(enemies: readonly Enemy[]): void {
+    const c = this.c;
+    for (const e of enemies) {
+      const s = e.telegraph;
+      if (!s) continue;
+      const def = ENEMIES[e.kind];
+      const progress = e.mode === 'windup' ? clamp(e.modeTime / def.windup, 0, 1) : 1;
+      c.globalAlpha = 0.55 + progress * 0.35;
+      shapePath(c, s, 1);
+      if (this.hatch) {
+        c.fillStyle = this.hatch;
+        c.fill();
+      }
+      c.globalAlpha = 1;
+      c.setLineDash(e.mode === 'windup' ? [8, 6] : []);
+      c.strokeStyle = RED;
+      c.lineWidth = 2.5;
+      c.stroke();
+      c.setLineDash([]);
+      // The solid fill grows to the edge: when it is full, the attack lands.
+      c.fillStyle = e.mode === 'act' ? 'rgba(190,40,30,.45)' : 'rgba(190,40,30,.22)';
+      shapePath(c, s, s.kind === 'lane' ? Math.max(0.02, progress) : Math.max(0.05, progress));
+      c.fill();
+    }
+  }
+}

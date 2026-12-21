@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#efe6cf" />
+  <title>無垠圖誌</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23efe6cf'/%3E%3Cpath d='M8 44c10-6 16 4 26-2s14-14 22-10' fill='none' stroke='%237a8a4a' stroke-width='4'/%3E%3Cpath d='M8 30c10-6 16 4 26-2s14-14 22-10' fill='none' stroke='%23b08a4a' stroke-width='4' stroke-dasharray='3 4'/%3E%3Ccircle cx='32' cy='34' r='10' fill='%232f5d8f' stroke='%23231a10' stroke-width='4'/%3E%3Ccircle cx='38' cy='31' r='3' fill='%23ff8a3d'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" hidden>
+    <div class="hud-left">
+      <div class="hud-name"><span id="hud-hero"></span> <span id="hud-level" class="tag"></span></div>
+      <div class="bar hp"><div id="hud-hp-fill"></div><span id="hud-hp-text"></span></div>
+      <div class="bar xp"><div id="hud-xp-fill"></div><span id="hud-xp-text"></span></div>
+    </div>
+    <div class="hud-right">
+      <div id="hud-area" class="area"></div>
+      <div id="hud-coord" class="coord"></div>
+      <div class="hud-buttons">
+        <button id="btn-mute" class="icon-btn" aria-label="靜音">♪</button>
+        <button id="btn-pause" class="icon-btn" aria-label="暫停">Ⅱ</button>
+      </div>
+    </div>
+    <div id="banner" class="banner"></div>
+    <div id="keys-hint" class="keys-hint">WASD 移動 · J／左鍵 攻擊 · K／空白 閃避 · Esc 暫停</div>
+  </div>
+
+  <div id="touch" hidden>
+    <div id="stick-base" class="stick-base"><div id="stick-knob" class="stick-knob"></div></div>
+    <button id="btn-attack" class="touch-btn attack" aria-label="攻擊">攻</button>
+    <button id="btn-dodge" class="touch-btn dodge" aria-label="閃避">閃</button>
+  </div>
+
+  <div id="death" class="death" hidden>
+    <div class="death-title">倒下了</div>
+    <div id="death-text" class="death-text"></div>
+  </div>
+
+  <section id="title" class="overlay">
+    <div class="sheet">
+      <h1>無垠圖誌</h1>
+      <p class="lede">大地只有被走過，才會畫上地圖。圖誌社的四位旅人出發了。</p>
+      <div id="heroes" class="heroes"></div>
+      <p id="hero-note" class="note"></p>
+      <div class="row">
+        <label for="seed-input">世界種子</label>
+        <input id="seed-input" maxlength="24" autocomplete="off" spellcheck="false" />
+        <button id="btn-reseed" class="ghost">換一個</button>
+      </div>
+      <div id="lobby" class="lobby">
+        <span id="lobby-status">正在連線大廳…</span>
+        <button id="btn-login" class="ghost" hidden>登入大廳</button>
+        <button id="btn-logout" class="ghost" hidden>登出</button>
+      </div>
+      <button id="btn-start" class="primary">出發</button>
+      <p class="fine">測試版・第一回合：無限世界、包柏、三種怪物。</p>
+    </div>
+  </section>
+
+  <section id="pause" class="overlay" hidden>
+    <div class="sheet small">
+      <h2>暫停</h2>
+      <div id="pause-stats" class="stats"></div>
+      <button id="btn-resume" class="primary">繼續</button>
+      <button id="btn-quit" class="ghost">回到標題</button>
+    </div>
+  </section>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
