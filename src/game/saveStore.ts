@@ -1,4 +1,5 @@
 import { parseSave, type SaveData } from './save';
+import { storage } from '../platform';
 
 /** Where saves go: lobby players save on the server, guests in this browser's localStorage. */
 
@@ -17,7 +18,7 @@ export class SessionExpired extends Error {
 
 export function saveLocal(s: SaveData): boolean {
   try {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(s));
+    storage().setItem(LOCAL_KEY, JSON.stringify(s));
     return true;
   } catch {
     return false;
@@ -26,7 +27,7 @@ export function saveLocal(s: SaveData): boolean {
 
 export function loadLocal(): SaveData | null {
   try {
-    const text = localStorage.getItem(LOCAL_KEY);
+    const text = storage().getItem(LOCAL_KEY);
     return text ? parseSave(JSON.parse(text)) : null;
   } catch {
     return null;

@@ -8,10 +8,11 @@ export class Sound {
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   muted = false;
+  private hostMuted = false;
 
   /** Browsers only allow audio after a user gesture. */
   unlock(): void {
-    if (this.ctx) { void this.ctx.resume(); return; }
+    if (this.ctx) { if (!this.hostMuted) void this.ctx.resume(); return; }
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return;
     this.ctx = new Ctor();
@@ -22,6 +23,15 @@ export class Sound {
     this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const data = this.noise.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    if (this.hostMuted) void this.ctx.suspend();
+  }
+
+  /** The host page's mute (CrazyGames settings, ads) suspends the audio context entirely. */
+  setHostMuted(muted: boolean): void {
+    this.hostMuted = muted;
+    if (!this.ctx) return;
+    if (muted) void this.ctx.suspend();
+    else void this.ctx.resume();
   }
 
   setMuted(muted: boolean): void {
@@ -66,7 +76,7 @@ export class Sound {
   }
 
   private tone(wave: Wave, from: number, to: number, dur: number, vol: number, delay = 0): void {
-    if (!this.ctx || !this.master || this.muted) return;
+    if (!this.ctx || !this.master || this.muted || this.hostMuted) return;
     const t = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -81,7 +91,7 @@ export class Sound {
   }
 
   private whoosh(dur: number, freq: number, vol: number): void {
-    if (!this.ctx || !this.master || !this.noise || this.muted) return;
+    if (!this.ctx || !this.master || !this.noise || this.muted || this.hostMuted) return;
     const t = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noise;

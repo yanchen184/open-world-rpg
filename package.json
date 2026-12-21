@@ -12,7 +12,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc -p worker/tsconfig.json",
     "playtest": "node scripts/playtest.mjs",
-    "deploy": "npm run build && node scripts/write-version.mjs && wrangler deploy"
+    "deploy": "npm run build && node scripts/write-version.mjs && wrangler deploy",
+    "build:crazygames": "tsc --noEmit && vite build --mode crazygames",
+    "dev:crazygames": "vite --mode crazygames"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261214.1",

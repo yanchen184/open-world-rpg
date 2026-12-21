@@ -11,6 +11,7 @@ import type { Fx } from './fx';
 import { drawBolt, drawEnemy, drawPlayer, drawProp, drawTrap } from './sprites';
 import { drawStation, drawStationReach, drawTownGround } from './townArt';
 import { stationNear, TOWN_RADIUS } from '../game/town';
+import { term } from '../i18n';
 
 /** Radius of the stone ring drawn around each boss lair. */
 const LAIR_RING = 170;
@@ -157,9 +158,9 @@ export class Renderer {
       c.textAlign = 'center';
       c.lineWidth = 3;
       c.strokeStyle = PAPER;
-      c.strokeText(p.name, p.x, p.y - NAME_LIFT);
+      c.strokeText(term(p.name), p.x, p.y - NAME_LIFT);
       c.fillStyle = INK;
-      c.fillText(p.name, p.x, p.y - NAME_LIFT);
+      c.fillText(term(p.name), p.x, p.y - NAME_LIFT);
     }
     fx.draw(c);
   }

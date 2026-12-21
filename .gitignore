@@ -6,3 +6,4 @@ playwright-report/
 .codegraph/
 *.log
 .tmp/
+dist-crazygames/

@@ -401,6 +401,24 @@ export class Game {
     }
   }
 
+  /** Brings a fallen hero back where they fell, at full HP and without the XP loss. */
+  reviveHere(): void {
+    const p = this.player;
+    if (p.mode !== 'dead') return;
+    p.mode = 'free';
+    p.modeTime = 0;
+    p.comboStep = 0;
+    p.hp = p.maxHp;
+    p.iframes = RESPAWN_IFRAMES;
+    this.bolts = [];
+    for (const e of this.spawner.enemies) {
+      if (e.mode === 'dead') continue;
+      e.telegraph = null;
+      if (e.mode !== 'idle') { e.mode = 'idle'; e.modeTime = 0; }
+    }
+    this.events.push({ type: 'respawn' });
+  }
+
   private updateLife(dt: number): void {
     const p = this.player;
     if (p.mode === 'dead') {
