@@ -2,6 +2,7 @@
 // record stone → reload → continue, and checks the hero comes back with the same level, gold, gear and defeated bosses.
 // Usage: node scripts/journey-check.mjs <url-with-?debug=1> <outDir> <width> <height> [hero] [chromium|firefox|webkit] [lobby account key]
 // With an account key, LIVE_ACCOUNTS_FILE must point at a JSON file { <key>: { email, password } } and the run signs in at the lobby first.
+// DPR overrides the touch device scale factor (default 3).
 import { chromium, firefox, webkit } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -11,6 +12,7 @@ const [url, outDir, wArg, hArg, heroArg = 'baobo', engineArg = 'chromium', accou
 const width = Number(wArg);
 const height = Number(hArg);
 const touch = width < 600;
+const dpr = touch ? Number(process.env.DPR ?? 3) : 1;
 const label = `${engineArg}-${width}-${heroArg}-${accountKey ? 'lobby' : 'guest'}`;
 const engines = { chromium, firefox, webkit };
 mkdirSync(outDir, { recursive: true });
@@ -20,7 +22,7 @@ const context = await browser.newContext({
   viewport: { width, height },
   hasTouch: touch,
   isMobile: touch && engineArg !== 'firefox',
-  deviceScaleFactor: touch ? 3 : 1,
+  deviceScaleFactor: dpr,
 });
 const page = await context.newPage();
 const errors = [];
