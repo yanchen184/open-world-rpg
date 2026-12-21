@@ -250,7 +250,7 @@ export function drawMonster(c: CanvasRenderingContext2D, e: Enemy, p: Player, ti
   }
   if (!boss && e.level > 1) {
     c.fillStyle = INK;
-    c.font = '700 10px system-ui, sans-serif';
+    c.font = `700 ${__CRAZYGAMES__ ? 13 : 10}px system-ui, sans-serif`;
     c.textAlign = 'center';
     c.fillText(`Lv${e.level}`, x, feet + 12);
   }

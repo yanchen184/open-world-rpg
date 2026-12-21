@@ -6,7 +6,7 @@
 export type Lang = 'zh' | 'en';
 export type DeviceType = 'desktop' | 'mobile' | 'tablet';
 
-interface AdHooks {
+export interface AdHooks {
   readonly onPause?: () => void;
   readonly onResume?: () => void;
 }

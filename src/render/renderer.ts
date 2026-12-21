@@ -154,7 +154,7 @@ export class Renderer {
     for (const b of game.bolts) drawBolt(c, b);
 
     if (p.mode !== 'dead') {
-      c.font = '700 12px system-ui, sans-serif';
+      c.font = `700 ${__CRAZYGAMES__ ? 13 : 12}px system-ui, sans-serif`;
       c.textAlign = 'center';
       c.lineWidth = 3;
       c.strokeStyle = PAPER;

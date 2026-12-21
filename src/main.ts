@@ -18,6 +18,16 @@ import { restore, snapshot, type SaveData } from './game/save';
 import { saveOffer, type SaveOffer } from './game/saveOffer';
 import { loadLocal, loadRemote, saveLocal, saveRemote, SessionExpired, settledLocal, settleLocal, storedSession, storeSession, type SaveSession } from './game/saveStore';
 import { TownUi } from './townUi';
+import { applyStaticText, setLang, term, tx } from './i18n';
+import { deviceType, initPlatform, loadingStart, loadingStop, onPlatformMute, platformLang, storage } from './platform';
+import type { Crazy } from './cg/crazy';
+
+if (__CRAZYGAMES__) {
+  await initPlatform();
+  loadingStart();
+  setLang(platformLang());
+  applyStaticText();
+}
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -25,7 +35,9 @@ const $ = <T extends HTMLElement>(id: string): T => {
   return el as T;
 };
 
-const SEED_WORDS = ['青嵐', '赤砂', '霜脊', '紙鳶', '墨線', '野徑', '遠帆', '石鐘', '雲杉', '潮汐'];
+const SEED_WORDS = __CRAZYGAMES__ && platformLang() === 'en'
+  ? ['bluewind', 'redsand', 'frostridge', 'kite', 'inkline', 'wildpath', 'farsail', 'stonebell', 'cloudfir', 'tide']
+  : ['青嵐', '赤砂', '霜脊', '紙鳶', '墨線', '野徑', '遠帆', '石鐘', '雲杉', '潮汐'];
 const MUTE_KEY = 'owr.muted';
 const MAX_FRAME = 0.1;
 
@@ -71,10 +83,32 @@ let paused = false;
 
 const townUi = new TownUi({
   game: () => game,
-  setPaused: (value) => setPaused(value, false),
+  setPaused: (value) => {
+    setPaused(value, false);
+    if (!value) crazy?.naturalBreak();
+  },
   save: saveAtStone,
   banner: (text, sec) => hud.banner(text, sec),
 });
+
+const crazy: Crazy | null = __CRAZYGAMES__
+  ? new (await import('./cg/crazy')).Crazy({
+    game: () => game,
+    running: () => running,
+    paused: () => paused,
+    touch: () => input.touchMode,
+    banner: (text, sec) => hud.banner(text, sec),
+  })
+  : null;
+
+/** The CrazyGames build asks the SDK for the device; the web build checks for a coarse pointer. */
+function prefersTouch(): boolean {
+  if (__CRAZYGAMES__) {
+    const device = deviceType();
+    return device === 'mobile' || device === 'tablet';
+  }
+  return matchMedia('(pointer: coarse)').matches;
+}
 
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : '未知錯誤');
 
@@ -106,7 +140,7 @@ function saveAtStone(): void {
   if (!saveSession) {
     const ok = saveLocal(data);
     if (ok) pendingSave = data;
-    hud.banner(ok ? '已存檔・這台瀏覽器' : '存檔失敗・瀏覽器不允許儲存', ok ? 1.6 : 3);
+    hud.banner(ok ? tx('已存檔・這台瀏覽器', 'Saved') : tx('存檔失敗・瀏覽器不允許儲存', 'Save failed · this browser blocks storage'), ok ? 1.6 : 3);
     return;
   }
   hud.banner('存檔中…', 2);
@@ -121,7 +155,7 @@ function saveAtStone(): void {
 
 function showContinue(): void {
   continueBtn.hidden = pendingSave === null;
-  if (pendingSave) continueBtn.textContent = `繼續旅程・${HEROES[pendingSave.hero].name} Lv${pendingSave.level}`;
+  if (pendingSave) continueBtn.textContent = tx(`繼續旅程・${HEROES[pendingSave.hero].name} Lv${pendingSave.level}`, `Continue · ${term(HEROES[pendingSave.hero].name)} Lv${pendingSave.level}`);
 }
 
 const saveLabel = (s: SaveData): string => `${HEROES[s.hero].name} Lv${s.level}`;
@@ -247,7 +281,7 @@ async function startGame(save: SaveData | null = null): Promise<void> {
   }
   startBtn.disabled = false;
   continueBtn.disabled = false;
-  startBtn.textContent = '出發';
+  startBtn.textContent = tx('出發', 'Play');
   const seedText = save ? String(save.seed) : seedInput.value.trim() || randomSeedText();
   seedInput.value = seedText;
   const url = new URL(location.href);
@@ -258,7 +292,7 @@ async function startGame(save: SaveData | null = null): Promise<void> {
   renderer = new Renderer(canvas, game.seed);
   renderer.snapCamera(game.player.x, game.player.y);
   fx = new Fx();
-  displayName = saveSession ? verifiedName ?? lobbyUser?.name ?? '' : HEROES[game.player.hero].name;
+  displayName = saveSession ? verifiedName ?? lobbyUser?.name ?? '' : term(HEROES[game.player.hero].name);
   input.reset();
   titleEl.hidden = true;
   heroSelect.stop();
@@ -267,7 +301,9 @@ async function startGame(save: SaveData | null = null): Promise<void> {
   hud.show(true);
   touchEl.hidden = !input.touchMode;
   townUi.show(true);
-  hud.banner(notice || (save ? `讀取存檔・Lv${save.level}・${BIOME_NAME[game.biome]}` : BIOME_NAME[game.biome]), notice ? 4 : 2.2);
+  crazy?.onStart(save === null);
+  const area = term(BIOME_NAME[game.biome]);
+  hud.banner(notice || (save ? tx(`讀取存檔・Lv${save.level}・${area}`, `Save loaded · Lv${save.level} · ${area}`) : area), notice ? 4 : 2.2);
 }
 
 /** `overlay` false pauses behind another panel (the shop) without the pause sheet. */
@@ -280,8 +316,9 @@ function setPaused(value: boolean, overlay = true): void {
   if (value) {
     const s = game.stats;
     const rows: readonly (readonly [string, string | number])[] = [
-      ['擊倒', s.kills], ['倒下', s.deaths], ['命中', s.hitsLanded], ['被擊中', s.hitsTaken],
-      ['閃過', s.evades], ['升級', s.levelUps], ['走過', `${Math.round(s.distance / 8)} 格`], ['營火', game.litCampfires.size],
+      [tx('擊倒', 'Defeated'), s.kills], [tx('倒下', 'Falls'), s.deaths], [tx('命中', 'Hits'), s.hitsLanded], [tx('被擊中', 'Hits taken'), s.hitsTaken],
+      [tx('閃過', 'Evades'), s.evades], [tx('升級', 'Level ups'), s.levelUps],
+      [tx('走過', 'Travelled'), tx(`${Math.round(s.distance / 8)} 格`, `${Math.round(s.distance / 8)} tiles`)], [tx('營火', 'Campfires'), game.litCampfires.size],
     ];
     const host = $('pause-stats');
     host.replaceChildren(...rows.flatMap(([k, v]) => {
@@ -291,10 +328,13 @@ function setPaused(value: boolean, overlay = true): void {
       b.textContent = String(v);
       return [a, b];
     }));
+    crazy?.refreshPause();
   }
 }
 
 function quitToTitle(): void {
+  crazy?.onStop();
+  crazy?.refreshTitle();
   running = false;
   paused = false;
   pauseEl.hidden = true;
@@ -309,12 +349,16 @@ function quitToTitle(): void {
 function handle(ev: GameEvent): void {
   fx.onEvent(ev, game.player.x, game.player.y);
   sound.play(ev);
-  if (ev.type === 'biome') hud.banner(ev.name);
-  else if (ev.type === 'campfire' && ev.first) hud.banner('第一座營火');
-  else if (ev.type === 'bossnear') hud.banner(`${BOSSES[ev.kind].title}・${ENEMIES[ev.kind].name}`, 2.6);
-  else if (ev.type === 'bossphase') hud.banner(`${ENEMIES[ev.kind].name}發怒了`, 2);
-  else if (ev.type === 'bossreset') hud.banner(`${ENEMIES[ev.kind].name}回到巢穴`, 2);
-  else if (ev.type === 'bossdown') hud.banner(`打倒${ENEMIES[ev.kind].name}${ev.item ? `・得到${ITEMS[ev.item].name}` : ''}`, 3.5);
+  if (ev.type === 'biome') hud.banner(term(ev.name));
+  else if (ev.type === 'campfire' && ev.first) hud.banner(tx('第一座營火', 'First campfire'));
+  else if (ev.type === 'bossnear') hud.banner(`${term(BOSSES[ev.kind].title)}・${term(ENEMIES[ev.kind].name)}`, 2.6);
+  else if (ev.type === 'bossphase') hud.banner(tx(`${ENEMIES[ev.kind].name}發怒了`, `${term(ENEMIES[ev.kind].name)} is enraged`), 2);
+  else if (ev.type === 'bossreset') hud.banner(tx(`${ENEMIES[ev.kind].name}回到巢穴`, `${term(ENEMIES[ev.kind].name)} went back to its lair`), 2);
+  else if (ev.type === 'bossdown') hud.banner(tx(
+    `打倒${ENEMIES[ev.kind].name}${ev.item ? `・得到${ITEMS[ev.item].name}` : ''}`,
+    `${term(ENEMIES[ev.kind].name)} defeated${ev.item ? ` · got ${term(ITEMS[ev.item].name)}` : ''}`,
+  ), 3.5);
+  crazy?.onEvent(ev);
 }
 
 const overlayButtons = ['btn-attack', 'btn-dodge', 'btn-act', 'btn-potion'].map((id) => $<HTMLButtonElement>(id));
@@ -371,7 +415,8 @@ function frame(now: number): void {
   const dt = Math.min((now - last) / 1000, MAX_FRAME);
   last = now;
   trackFps(now);
-  if (running && !paused) {
+  const live = running && !paused && !(crazy?.holding ?? false);
+  if (live) {
     const manual = input.sample((sx, sy) => {
       const w = renderer.toWorld(sx, sy);
       return Math.atan2(w.y - game.player.y, w.x - game.player.x);
@@ -385,7 +430,8 @@ function frame(now: number): void {
     updateSeeThrough();
   }
   if (running) for (const ev of game.drainEvents()) handle(ev);
-  renderer.draw(game, fx, running && !paused ? dt : 0, game.time);
+  crazy?.update(dt);
+  renderer.draw(game, fx, live ? dt : 0, game.time);
   requestAnimationFrame(frame);
 }
 
@@ -393,7 +439,7 @@ function setMuted(muted: boolean): void {
   sound.setMuted(muted);
   muteBtn.classList.toggle('off', muted);
   muteBtn.setAttribute('aria-pressed', String(muted));
-  try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* storage may be blocked */ }
+  try { storage().setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* storage may be blocked */ }
 }
 
 function bindUi(): void {
@@ -425,7 +471,7 @@ function bindUi(): void {
     document.body.classList.add('touch');
     touchEl.hidden = !running;
   };
-  if (matchMedia('(pointer: coarse)').matches) {
+  if (prefersTouch()) {
     document.body.classList.add('touch');
     input.markTouchPreferred();
   }
@@ -434,7 +480,7 @@ function bindUi(): void {
   window.addEventListener('keydown', () => sound.unlock(), { once: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden && running && !townUi.shopOpen) setPaused(true); });
   let stored = false;
-  try { stored = localStorage.getItem(MUTE_KEY) === '1'; } catch { /* storage may be blocked */ }
+  try { stored = storage().getItem(MUTE_KEY) === '1'; } catch { /* storage may be blocked */ }
   setMuted(stored);
 }
 
@@ -514,5 +560,11 @@ window.__rpg = {
 };
 
 bindUi();
-void connectLobby();
+if (crazy) {
+  crazy.setupTitle();
+  onPlatformMute((muted) => sound.setHostMuted(muted));
+  void refreshSave().finally(() => requestAnimationFrame(() => loadingStop()));
+} else {
+  void connectLobby();
+}
 requestAnimationFrame(frame);
