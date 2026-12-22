@@ -21,6 +21,8 @@ export interface GameOptions {
 }
 
 /** Auto-aim picks the nearest monster within this distance when the player gives no aim. */
+/** Distance walked before the region name is worked out again. */
+const REGION_RECHECK = 48;
 const AUTO_AIM_RANGE = 170;
 const HURT_IFRAMES = 0.55;
 const HURT_HITSTOP = 0.07;
@@ -52,6 +54,9 @@ export class Game {
   slowmo = 0;
   shake = 0;
   biome: Biome;
+  /** Where the region name was last worked out. */
+  private regionX = Number.POSITIVE_INFINITY;
+  private regionY = Number.POSITIVE_INFINITY;
   private events: GameEvent[] = [];
   private spawnerClock = 0;
   private nextShotId = 1;
@@ -72,7 +77,7 @@ export class Game {
     this.origin = findSpawn(seed);
     this.player = createPlayer(hero, HEROES[hero].name, this.origin.x, this.origin.y);
     this.spawner = new Spawner(seed, this.origin.x, this.origin.y);
-    this.biome = this.world.biome(this.origin.x, this.origin.y);
+    this.biome = this.world.region(this.origin.x, this.origin.y);
     this.lairs = lairsFor(seed);
     this.town = townFor(seed);
     if (options.spawn) this.spawner.update(this.world, this.player.x, this.player.y, 0);
@@ -152,10 +157,14 @@ export class Game {
     this.drinkSpring();
     this.stats.distance += Math.hypot(p.x - beforeX, p.y - beforeY);
 
-    const biome = this.world.biome(p.x, p.y);
-    if (biome !== this.biome && biome !== 'water') {
-      this.biome = biome;
-      this.events.push({ type: 'biome', name: BIOME_NAME[biome] });
+    if (Math.hypot(p.x - this.regionX, p.y - this.regionY) > REGION_RECHECK) {
+      this.regionX = p.x;
+      this.regionY = p.y;
+      const biome = this.world.region(p.x, p.y);
+      if (biome !== this.biome) {
+        this.biome = biome;
+        this.events.push({ type: 'biome', name: BIOME_NAME[biome] });
+      }
     }
 
     this.spawnerClock -= dt;

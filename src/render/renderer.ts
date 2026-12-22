@@ -8,10 +8,10 @@ import { CHUNK_SIZE } from '../world/terrain';
 import { chunkOf } from '../world/world';
 import { drawLair } from './bossArt';
 import { INK, PAPER, paintChunk } from './chunkArt';
-import { loadArt, onArtLoaded } from './artAssets';
 import type { Fx } from './fx';
 import { drawBolt, drawEnemy, drawPlayer, drawProp, drawTrap } from './sprites';
-import { drawStation, drawStationReach, drawTownGround } from './townArt';
+import { drawLabel, drawStation, drawStationReach, drawTownGround, stationLabel } from './townArt';
+import { characterBox, placeLabels, type Box } from './labels';
 import { stationNear, TOWN_RADIUS } from '../game/town';
 import { term } from '../i18n';
 
@@ -66,6 +66,8 @@ function shapePath(c: CanvasRenderingContext2D, s: Shape, scale: number): void {
 export class Renderer {
   private readonly c: CanvasRenderingContext2D;
   private readonly chunks = new Map<string, HTMLCanvasElement>();
+  /** World boxes of the station labels and characters drawn last frame, for layout checks. */
+  lastLabels: { readonly labels: readonly Box[]; readonly characters: readonly Box[] } = { labels: [], characters: [] };
   private readonly hatch: CanvasPattern | null;
   private camX = 0;
   private camY = 0;
@@ -79,8 +81,6 @@ export class Renderer {
     if (!c) throw new Error('Canvas 2D is not available');
     this.c = c;
     this.hatch = hatchPattern(c);
-    loadArt();
-    onArtLoaded(() => this.chunks.clear());
     this.resize();
   }
 
@@ -149,17 +149,28 @@ export class Renderer {
     for (const pr of flat) drawProp(c, pr, game.litCampfires.has(pr.id), time);
 
     const drawables: { y: number; draw: () => void }[] = [];
+    const characters: Box[] = [];
     for (const pr of props) if (pr.kind !== 'campfire') drawables.push({ y: pr.y, draw: () => drawProp(c, pr, false, time) });
     for (const e of game.enemies) {
       const m = Math.max(ENEMIES[e.kind].radius * 3, 120);
       if (e.x + m < view.x0 || e.x - m > view.x1 || e.y + m < view.y0 || e.y - m > view.y1) continue;
       drawables.push({ y: e.y, draw: () => drawEnemy(c, e, p, time) });
+      characters.push(characterBox(e.x, e.y, ENEMIES[e.kind].radius));
     }
     if (townVisible) for (const s of town.stations) drawables.push({ y: s.y, draw: () => drawStation(c, s, time) });
     drawables.push({ y: p.y, draw: () => drawPlayer(c, p, time) });
     drawables.sort((a, b) => a.y - b.y);
     for (const d of drawables) d.draw();
     for (const b of game.bolts) drawBolt(c, b);
+    characters.push(characterBox(p.x, p.y, 0));
+    if (!__CRAZYGAMES__ && p.mode !== 'dead') {
+      c.font = '700 12px system-ui, sans-serif';
+      const half = c.measureText(term(p.name)).width / 2 + 3;
+      characters.push({ x0: p.x - half, y0: p.y - NAME_LIFT - 14, x1: p.x + half, y1: p.y - NAME_LIFT + 3 });
+    }
+    const labels = townVisible ? placeLabels(town.stations.map((s) => stationLabel(c, s)), characters) : [];
+    for (const l of labels) drawLabel(c, l);
+    this.lastLabels = { labels: labels.map((l) => l.box), characters };
 
     // The CrazyGames HUD already shows the hero's name, so the build leaves the world free for station labels and damage numbers.
     if (!__CRAZYGAMES__ && p.mode !== 'dead') {

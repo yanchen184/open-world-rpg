@@ -1,21 +1,22 @@
 # boundless-atlas (msedge) verification
 
-Run at: 2026-12-22T06:17:20.672Z
-Result: 60/60 passed
+Run at: 2026-12-22T06:48:07.393Z
+Result: 61/61 passed
 
 - PASS zip has index.html at its root
-- PASS zip within CrazyGames limits (<=1500 files, <=250 MB) — 14 files, 0.23 MB
+- PASS zip within CrazyGames limits (<=1500 files, <=250 MB) — 7 files, 0.14 MB
 - PASS SDK runs in local mode
 - PASS title in English — Boundless Atlas / An endless hand-drawn world. Pick a hero, cross the meadow, dunes and highlands, light campfires and d
 - PASS no login, lobby or external links on the title
 - PASS no gameplay start before the player clicks Play
 - PASS Play is the first big button
 - PASS one click starts play
-- PASS initial download before first gameplay start <= 20 MB — 0.24 MB in 14 requests
+- PASS initial download before first gameplay start <= 20 MB — 0.14 MB in 7 requests
 - PASS tutorial shows in play, in English, with a skip button — Move with WASD or the arrow keys
 - PASS tutorial advances to the attack step after walking — Attack with J or left click · keep pressing for a combo
 - PASS Skip tutorial closes the tip
-- PASS HUD in English — Baobo Lv 1 / 110 / 110 / 0 / 25 / 0 / Frostridge Highlands / ♪ / Ⅱ / Frostridge Highlands / WASD move · J / left click a
+- PASS HUD in English — Baobo Lv 1 / 110 / 110 / 0 / 25 / 0 / Bluewind Meadow / ♪ / Ⅱ / Bluewind Meadow / WASD move · J / left click attack · K 
+- PASS station labels never overlap the hero, monsters or each other — 0 overlaps, at least 3/3 labels shown
 - PASS death offers "Revive here (ad)" and "Respawn at campfire"
 - PASS gameplay stop while the revive choice is open
 - PASS game frozen while the revive choice is open
@@ -44,7 +45,7 @@ Result: 60/60 passed
 - PASS midgame: audio silent during ad — {"contexts":["suspended"],"media":[]}
 - PASS midgame: UI unblocked after ad
 - PASS no second midgame within 3 minutes (respawn at campfire again)
-- PASS pause sheet shows atlas progress and daily goals in English — Paused / Atlas: lords 1/3 · campfires 0 / Today's goals / Travel 400 tiles / 109/400 / Rest at 2 campfires / 0/2 / Gain 2 levels / 0/2 / Fin
+- PASS pause sheet shows atlas progress and daily goals in English — Paused / Atlas: lords 1/3 · campfires 0 / Today's goals / Travel 400 tiles / 155/400 / Rest at 2 campfires / 0/2 / Gain 2 levels / 0/2 / Fin
 - PASS gameplay stop while paused
 - PASS quitting saves: Continue is offered on the title
 - PASS after a reload Continue restores the journey (boss stays defeated) — mossback
@@ -67,22 +68,22 @@ Result: 60/60 passed
 Blocked external requests: 0
 Page errors: 0
 Console errors: 0
-Initial download before first gameplay start: game files 0.24 MB in 14 requests, SDK 29.4 KB
+Initial download before first gameplay start: game files 0.14 MB in 7 requests, SDK 29.4 KB
 SDK events (desktop run):
-  - 0.5s game loading start
-  - 0.7s game loading stop
+  - 0.4s game loading start
+  - 0.6s game loading stop
   - 2.1s gameplay start
-  - 3.7s gameplay stop
-  - 4.6s rewarded ad
-  - 9.6s gameplay start
-  - 9.9s happytime
-  - 10.4s gameplay stop
-  - 10.4s rewarded ad
-  - 15.4s gameplay start
-  - 18.5s gameplay stop
-  - 18.5s midgame ad
-  - 23.5s gameplay start
-  - 28.1s gameplay stop
-  - 28.7s game loading start
-  - 28.8s game loading stop
-  - 29.1s gameplay start
+  - 5.1s gameplay stop
+  - 5.9s rewarded ad
+  - 11.0s gameplay start
+  - 11.1s happytime
+  - 11.6s gameplay stop
+  - 11.6s rewarded ad
+  - 16.6s gameplay start
+  - 19.8s gameplay stop
+  - 19.8s midgame ad
+  - 24.8s gameplay start
+  - 29.4s gameplay stop
+  - 30.1s game loading start
+  - 30.1s game loading stop
+  - 30.4s gameplay start

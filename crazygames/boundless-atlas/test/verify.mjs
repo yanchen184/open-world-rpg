@@ -95,6 +95,34 @@ const hud = await bodyText();
 check('HUD in English', !CJK.test(hud), hud.replace(/\n+/g, ' / ').slice(0, 120));
 await shot(page, '03-play-1440.png');
 
+// Station labels: stand the hero where each label would sit; the label moves off the hero and off the other labels.
+const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+const labelClashes = async () => {
+  const { labels, characters } = await rpg(page, 'worldLabels');
+  let n = 0;
+  for (let i = 0; i < labels.length; i++) {
+    n += characters.filter((c) => hit(labels[i], c)).length;
+    for (let j = i + 1; j < labels.length; j++) if (hit(labels[i], labels[j])) n++;
+  }
+  return { n, shown: labels.length };
+};
+const stations = await page.evaluate(() => window.__rpg.town.stations.map((s) => ({ kind: s.kind, x: s.x, y: s.y })));
+let clashes = 0;
+let shownMin = Infinity;
+for (const s of stations) {
+  for (const dy of [-60, -40, 0]) {
+    await page.evaluate(([x, y]) => window.__rpg.debug.teleport(x, y), [s.x, s.y + dy]);
+    await page.waitForTimeout(120);
+    const r = await labelClashes();
+    clashes += r.n;
+    shownMin = Math.min(shownMin, r.shown);
+  }
+}
+check('station labels never overlap the hero, monsters or each other', clashes === 0 && shownMin === stations.length, `${clashes} overlaps, at least ${shownMin}/${stations.length} labels shown`);
+await page.evaluate(([x, y]) => window.__rpg.debug.teleport(x, y), [stations.find((s) => s.kind === 'stone').x, stations.find((s) => s.kind === 'stone').y - 60]);
+await page.waitForTimeout(150);
+await shot(page, '03b-label-1440.png');
+
 // Death 1: revive offer, rewarded ad, back up where the hero fell.
 await rpg(page, 'debug.skipPlayTime(30)');
 // Out of the town's safe ground, halfway to the nearest lair.

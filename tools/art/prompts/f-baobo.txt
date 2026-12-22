@@ -1,3 +1,0 @@
-A game character sprite sheet on a flat solid magenta background. Exactly 4 rows and 4 columns of the same chibi hero, evenly spaced, each figure the same size, full body with feet visible. Row 1: front view facing the viewer. Row 2: side view facing left. Row 3: side view facing right. Row 4: back view. In each row: standing, walking step, walking other step, slashing attack with motion arc.
-The hero: a nimble young rogue boy with messy black hair, orange headband, deep blue tunic with orange trim, brown boots, a short curved dagger in each hand.
-Hand-painted storybook watercolor style with clean dark brown ink outlines, top-down three-quarter RPG view, soft shading, no text, no shadow on background.

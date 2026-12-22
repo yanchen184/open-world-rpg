@@ -4,7 +4,6 @@ import { lookAngle } from '../game/enemy';
 import { bossLift, drawBossAura, drawBossBody } from './bossArt';
 import type { Enemy, Player } from '../game/state';
 import { INK } from './chunkArt';
-import { drawPaintedMonster } from './paintedArt';
 
 const TAU = Math.PI * 2;
 const ALERT = '#be281e';
@@ -215,11 +214,9 @@ export function drawMonster(c: CanvasRenderingContext2D, e: Enemy, p: Player, ti
   if (boss) drawBossAura(c, e, x, feet - lift, r, time);
   c.translate(x, feet - lift);
   c.scale(flip, 1);
-  if (!drawPaintedMonster(c, e, angry, flash, time)) {
-    const fill = flash ? (boss ? paler(def.body) : '#ffffff') : def.body;
-    if (isBoss(e.kind)) drawBossBody(c, e, e.kind, fill, def.mark, angry, time);
-    else ART[e.kind](c, e, fill, def.mark, angry, time);
-  }
+  const fill = flash ? (boss ? paler(def.body) : '#ffffff') : def.body;
+  if (isBoss(e.kind)) drawBossBody(c, e, e.kind, fill, def.mark, angry, time);
+  else ART[e.kind](c, e, fill, def.mark, angry, time);
   c.restore();
   if (e.stun > 0) {
     c.fillStyle = '#e8d36a';
