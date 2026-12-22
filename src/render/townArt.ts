@@ -2,8 +2,46 @@ import { STATION_NAME, STATION_REACH, TOWN_RADIUS, type Station, type Town } fro
 import { INK, PAPER } from './chunkArt';
 import { term } from '../i18n';
 import { drawPaintedStation } from './paintedArt';
+import { art } from './artAssets';
 
 const TAU = Math.PI * 2;
+/** World size of one repeat of the painted road texture (src/art/road.webp). */
+const ROAD_TILE = 160;
+/** Width of the painted paths from the town centre to each station. */
+const ROAD_WIDTH = 30;
+
+let roadPattern: { img: HTMLImageElement; pattern: CanvasPattern } | null = null;
+
+/** Repeating road pattern in world units, or null until road.webp has decoded. */
+function roadFill(c: CanvasRenderingContext2D): CanvasPattern | null {
+  const img = art('road');
+  if (!img) return null;
+  if (roadPattern?.img !== img) {
+    const pattern = c.createPattern(img, 'repeat');
+    if (!pattern) return null;
+    pattern.setTransform(new DOMMatrix().scaleSelf(ROAD_TILE / img.width, ROAD_TILE / img.height));
+    roadPattern = { img, pattern };
+  }
+  return roadPattern.pattern;
+}
+
+function drawPaths(c: CanvasRenderingContext2D, t: Town): void {
+  const road = roadFill(c);
+  c.lineCap = 'round';
+  const passes: readonly [string | CanvasPattern, number][] = road
+    ? [['rgba(110, 82, 48, 0.45)', ROAD_WIDTH + 6], [road, ROAD_WIDTH]]
+    : [['rgba(150, 118, 70, 0.5)', 18]];
+  for (const [style, width] of passes) {
+    c.strokeStyle = style;
+    c.lineWidth = width;
+    for (const s of t.stations) {
+      c.beginPath();
+      c.moveTo(t.x, t.y);
+      c.lineTo(s.x, s.y);
+      c.stroke();
+    }
+  }
+}
 
 function ink(c: CanvasRenderingContext2D, w = 1.4): void {
   c.strokeStyle = INK;
@@ -19,15 +57,7 @@ export function drawTownGround(c: CanvasRenderingContext2D, t: Town): void {
   c.beginPath();
   c.arc(t.x, t.y, TOWN_RADIUS, 0, TAU);
   c.fill();
-  c.strokeStyle = 'rgba(150, 118, 70, 0.5)';
-  c.lineWidth = 18;
-  c.lineCap = 'round';
-  for (const s of t.stations) {
-    c.beginPath();
-    c.moveTo(t.x, t.y);
-    c.lineTo(s.x, s.y);
-    c.stroke();
-  }
+  drawPaths(c, t);
   const posts = 28;
   for (let i = 0; i < posts; i++) {
     const a = (i / posts) * TAU;

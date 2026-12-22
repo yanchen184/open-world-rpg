@@ -1,21 +1,21 @@
 # boundless-atlas (chrome) verification
 
-Run at: 2026-12-21T21:50:00.414Z
+Run at: 2026-12-22T06:16:14.907Z
 Result: 61/61 passed
 
 - PASS zip has index.html at its root
-- PASS zip within CrazyGames limits (<=1500 files, <=250 MB) — 7 files, 0.14 MB
+- PASS zip within CrazyGames limits (<=1500 files, <=250 MB) — 14 files, 0.23 MB
 - PASS SDK runs in local mode
 - PASS title in English — Boundless Atlas / An endless hand-drawn world. Pick a hero, cross the meadow, dunes and highlands, light campfires and d
 - PASS no login, lobby or external links on the title
 - PASS no gameplay start before the player clicks Play
 - PASS Play is the first big button
 - PASS one click starts play
-- PASS initial download before first gameplay start <= 20 MB — 0.14 MB in 7 requests
+- PASS initial download before first gameplay start <= 20 MB — 0.24 MB in 14 requests
 - PASS tutorial shows in play, in English, with a skip button — Move with WASD or the arrow keys
 - PASS tutorial advances to the attack step after walking — Attack with J or left click · keep pressing for a combo
 - PASS Skip tutorial closes the tip
-- PASS HUD in English — Baobo Lv 1 / 110 / 110 / 0 / 25 / 0 / Bluewind Meadow / 12, 0 · seed 2254931194 / ♪ / Ⅱ / Bluewind Meadow / WASD move · 
+- PASS HUD in English — Baobo Lv 1 / 110 / 110 / 0 / 25 / 0 / Frostridge Highlands / ♪ / Ⅱ / Frostridge Highlands / WASD move · J / left click a
 - PASS death offers "Revive here (ad)" and "Respawn at campfire"
 - PASS gameplay stop while the revive choice is open
 - PASS game frozen while the revive choice is open
@@ -44,7 +44,7 @@ Result: 61/61 passed
 - PASS midgame: audio silent during ad — {"contexts":["suspended"],"media":[]}
 - PASS midgame: UI unblocked after ad
 - PASS no second midgame within 3 minutes (respawn at campfire again)
-- PASS pause sheet shows atlas progress and daily goals in English — Paused / Atlas: lords 1/3 · campfires 0 / Today's goals / Travel 400 tiles / 107/400 / Rest at 2 campfires / 0/2 / Gain 2 levels / 0/2 / Fin
+- PASS pause sheet shows atlas progress and daily goals in English — Paused / Atlas: lords 1/3 · campfires 0 / Today's goals / Travel 400 tiles / 128/400 / Rest at 2 campfires / 0/2 / Gain 2 levels / 0/2 / Fin
 - PASS gameplay stop while paused
 - PASS quitting saves: Continue is offered on the title
 - PASS after a reload Continue restores the journey (boss stays defeated) — mossback
@@ -62,28 +62,28 @@ Result: 61/61 passed
 - PASS SDK reports a mobile device — mobile
 - PASS touch controls shown on the phone
 - PASS phone tutorial uses touch wording — Drag on the left half of the screen to move
-- PASS phone at 4x CPU slowdown: avg >= 45 fps, every 1 s sample >= 30 fps — last samples 80,117,102,86,59,76,98,114 avg 91.3; renderer ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 (0x00002786) Direct3D11 vs_5_0 ps_5_0, D3D11)
+- PASS phone at 4x CPU slowdown: avg >= 45 fps, every 1 s sample >= 30 fps — last samples 112,123,111,129,137,118,121,95 avg 118.1; renderer ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 (0x00002786) Direct3D11 vs_5_0 ps_5_0, D3D11)
 - PASS no page errors on the phone
 
 Blocked external requests: 0
 Page errors: 0
 Console errors: 0
-Initial download before first gameplay start: game files 0.14 MB in 7 requests, SDK 29.4 KB
+Initial download before first gameplay start: game files 0.24 MB in 14 requests, SDK 29.4 KB
 SDK events (desktop run):
-  - 0.4s game loading start
-  - 0.6s game loading stop
-  - 2.2s gameplay start
-  - 3.5s gameplay stop
-  - 4.4s rewarded ad
-  - 9.4s gameplay start
-  - 9.5s happytime
-  - 10.0s gameplay stop
-  - 10.0s rewarded ad
-  - 15.0s gameplay start
-  - 17.8s gameplay stop
-  - 17.8s midgame ad
-  - 22.8s gameplay start
-  - 27.4s gameplay stop
-  - 28.0s game loading start
-  - 28.1s game loading stop
-  - 28.4s gameplay start
+  - 0.5s game loading start
+  - 1.4s game loading stop
+  - 3.7s gameplay start
+  - 6.5s gameplay stop
+  - 7.6s rewarded ad
+  - 12.6s gameplay start
+  - 12.7s happytime
+  - 13.4s gameplay stop
+  - 13.4s rewarded ad
+  - 18.4s gameplay start
+  - 21.4s gameplay stop
+  - 21.4s midgame ad
+  - 26.5s gameplay start
+  - 31.0s gameplay stop
+  - 31.9s game loading start
+  - 32.1s game loading stop
+  - 32.8s gameplay start

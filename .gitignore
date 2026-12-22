@@ -7,3 +7,4 @@ playwright-report/
 *.log
 .tmp/
 dist-crazygames/
+__pycache__/

@@ -63,13 +63,16 @@ function paintTextures(c: CanvasRenderingContext2D, kinds: Uint8Array, cx: numbe
     lc.globalCompositeOperation = 'copy';
     lc.imageSmoothingEnabled = true;
     lc.drawImage(mask, 0, 0, CHUNK_SIZE, CHUNK_SIZE);
+    // One fill over the whole layer: under source-in, each draw call clears everything outside the area it covers.
     lc.globalCompositeOperation = 'source-in';
+    const pattern = lc.createPattern(img, 'repeat');
+    if (!pattern) return;
     // Tiles are placed on the world grid so neighbouring chunks line up.
     const ox = -((cx * CHUNK_SIZE) % GROUND_TILE + GROUND_TILE) % GROUND_TILE;
     const oy = -((cy * CHUNK_SIZE) % GROUND_TILE + GROUND_TILE) % GROUND_TILE;
-    for (let y = oy; y < CHUNK_SIZE; y += GROUND_TILE) {
-      for (let x = ox; x < CHUNK_SIZE; x += GROUND_TILE) lc.drawImage(img, x, y, GROUND_TILE, GROUND_TILE);
-    }
+    pattern.setTransform(new DOMMatrix().translateSelf(ox, oy).scaleSelf(GROUND_TILE / img.width, GROUND_TILE / img.height));
+    lc.fillStyle = pattern;
+    lc.fillRect(0, 0, CHUNK_SIZE, CHUNK_SIZE);
     c.globalAlpha = GROUND_COVER;
     c.drawImage(layer, 0, 0);
     c.globalAlpha = 1;
