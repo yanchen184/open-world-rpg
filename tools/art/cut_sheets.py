@@ -52,6 +52,26 @@ def figure_box(cell: Image.Image) -> tuple[int, int, int, int] | None:
     return alpha.getbbox()
 
 
+def layout_sheet(figures: list, rows: int, cols: int, cell_px: int, uniform: bool = True) -> Image.Image:
+    """Places cropped RGBA figures (row-major, None for empty) in square cells, feet FOOT_PAD above the cell bottom.
+
+    uniform=True scales all figures by one factor; uniform=False scales each figure to fill its own cell.
+    """
+    biggest = max(max(f.width, f.height) for f in figures if f is not None)
+    sheet = Image.new("RGBA", (cols * cell_px, rows * cell_px), (0, 0, 0, 0))
+    for i, fig in enumerate(figures):
+        if fig is None:
+            continue
+        scale = cell_px * FILL / (biggest if uniform else max(fig.width, fig.height))
+        fw, fh = max(1, round(fig.width * scale)), max(1, round(fig.height * scale))
+        fig = fig.resize((fw, fh), Image.LANCZOS)
+        r, c = divmod(i, cols)
+        x = c * cell_px + (cell_px - fw) // 2
+        y = r * cell_px + round(cell_px * (1 - FOOT_PAD)) - fh
+        sheet.alpha_composite(fig, (x, max(r * cell_px, y)))
+    return sheet
+
+
 def cut_sheet(src: str, dst: str, rows: int, cols: int, cell_px: int) -> None:
     keyed = key_magenta(Image.open(src))
     w, h = keyed.size
@@ -62,19 +82,7 @@ def cut_sheet(src: str, dst: str, rows: int, cols: int, cell_px: int) -> None:
             cell = keyed.crop(box)
             bb = figure_box(cell)
             figures.append(cell.crop(bb) if bb else None)
-    biggest = max(max(f.width, f.height) for f in figures if f is not None)
-    scale = cell_px * FILL / biggest
-    sheet = Image.new("RGBA", (cols * cell_px, rows * cell_px), (0, 0, 0, 0))
-    for i, fig in enumerate(figures):
-        if fig is None:
-            continue
-        fw, fh = max(1, round(fig.width * scale)), max(1, round(fig.height * scale))
-        fig = fig.resize((fw, fh), Image.LANCZOS)
-        r, c = divmod(i, cols)
-        x = c * cell_px + (cell_px - fw) // 2
-        y = r * cell_px + round(cell_px * (1 - FOOT_PAD)) - fh
-        sheet.alpha_composite(fig, (x, max(r * cell_px, y)))
-    sheet.save(dst, "WEBP", quality=WEBP_QUALITY, method=6)
+    layout_sheet(figures, rows, cols, cell_px).save(dst, "WEBP", quality=WEBP_QUALITY, method=6)
 
 
 def make_tile(src: str, dst: str, size: int) -> None:
