@@ -1,4 +1,4 @@
-import { biomeAt, CELL, CHUNK_CELLS, CHUNK_SIZE, chunkProps, type Biome, type Prop } from './terrain';
+import { biomeAt, CELL, CHUNK_CELLS, CHUNK_SIZE, chunkProps, regionAt, type Biome, type LandBiome, type Prop } from './terrain';
 
 export interface Chunk {
   readonly cx: number;
@@ -75,6 +75,11 @@ export class World {
 
   biome(x: number, y: number): Biome {
     return biomeAt(x, y, this.seed);
+  }
+
+  /** Name-giving region: the land biome covering most of the area around (x, y). */
+  region(x: number, y: number): LandBiome {
+    return regionAt(x, y, this.seed);
   }
 
   /** Props whose centre is within `range` of (x, y). */

@@ -39,6 +39,29 @@ export function biomeAt(x: number, y: number, seed: number): Biome {
   return classify(elevation(x, y, seed), heat(x, y, seed));
 }
 
+/** Half size and grid step of the area (about one screen) that names the region the player stands in. */
+const REGION_HALF_W = 640;
+const REGION_HALF_H = 360;
+const REGION_STEP = 40;
+
+/**
+ * The land biome covering most of the screen-sized area around (x, y).
+ * Small frost peaks or meadow pockets inside a larger region do not rename it.
+ */
+export function regionAt(x: number, y: number, seed: number): LandBiome {
+  const counts: Record<LandBiome, number> = { meadow: 0, dunes: 0, frost: 0 };
+  for (let dy = -REGION_HALF_H; dy <= REGION_HALF_H; dy += REGION_STEP) {
+    for (let dx = -REGION_HALF_W; dx <= REGION_HALF_W; dx += REGION_STEP) {
+      const b = biomeAt(x + dx, y + dy, seed);
+      if (b !== 'water') counts[b]++;
+    }
+  }
+  const here = biomeAt(x, y, seed);
+  let best: LandBiome = here === 'water' ? 'meadow' : here;
+  for (const b of ['meadow', 'dunes', 'frost'] as const) if (counts[b] > counts[best]) best = b;
+  return best;
+}
+
 /** Contour band index (0–9) used for map colouring and contour lines. */
 export function band(x: number, y: number, seed: number): number {
   return Math.floor(elevation(x, y, seed) * 10);

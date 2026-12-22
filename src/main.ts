@@ -527,6 +527,8 @@ window.__rpg = {
   /** Screen positions (CSS px) of living monsters, for layout checks. */
   get enemyScreen() { return game.enemies.filter((e) => e.mode !== 'dead').map((e) => ({ kind: e.kind, ...renderer.toScreen(e.x, e.y), r: ENEMIES[e.kind].radius * renderer.zoom })); },
   get saveTarget() { return saveSession ? 'server' : 'local'; },
+  /** World boxes of station labels and characters in the last frame, for overlap checks. */
+  get worldLabels() { return renderer.lastLabels; },
   get saveOffer() { return offer.kind; },
   get continueSave() { return pendingSave ? { hero: pendingSave.hero, level: pendingSave.level, gold: pendingSave.gold, seed: pendingSave.seed, defeated: [...pendingSave.defeated] } : null; },
   get player() {

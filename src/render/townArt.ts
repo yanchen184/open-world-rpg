@@ -1,47 +1,9 @@
 import { STATION_NAME, STATION_REACH, TOWN_RADIUS, type Station, type Town } from '../game/town';
 import { INK, PAPER } from './chunkArt';
 import { term } from '../i18n';
-import { drawPaintedStation } from './paintedArt';
-import { art } from './artAssets';
+import type { LabelRequest, PlacedLabel } from './labels';
 
 const TAU = Math.PI * 2;
-/** World size of one repeat of the painted road texture (src/art/road.webp). */
-const ROAD_TILE = 160;
-/** Width of the painted paths from the town centre to each station. */
-const ROAD_WIDTH = 30;
-
-let roadPattern: { img: HTMLImageElement; pattern: CanvasPattern } | null = null;
-
-/** Repeating road pattern in world units, or null until road.webp has decoded. */
-function roadFill(c: CanvasRenderingContext2D): CanvasPattern | null {
-  const img = art('road');
-  if (!img) return null;
-  if (roadPattern?.img !== img) {
-    const pattern = c.createPattern(img, 'repeat');
-    if (!pattern) return null;
-    pattern.setTransform(new DOMMatrix().scaleSelf(ROAD_TILE / img.width, ROAD_TILE / img.height));
-    roadPattern = { img, pattern };
-  }
-  return roadPattern.pattern;
-}
-
-function drawPaths(c: CanvasRenderingContext2D, t: Town): void {
-  const road = roadFill(c);
-  c.lineCap = 'round';
-  const passes: readonly [string | CanvasPattern, number][] = road
-    ? [['rgba(110, 82, 48, 0.45)', ROAD_WIDTH + 6], [road, ROAD_WIDTH]]
-    : [['rgba(150, 118, 70, 0.5)', 18]];
-  for (const [style, width] of passes) {
-    c.strokeStyle = style;
-    c.lineWidth = width;
-    for (const s of t.stations) {
-      c.beginPath();
-      c.moveTo(t.x, t.y);
-      c.lineTo(s.x, s.y);
-      c.stroke();
-    }
-  }
-}
 
 function ink(c: CanvasRenderingContext2D, w = 1.4): void {
   c.strokeStyle = INK;
@@ -57,7 +19,15 @@ export function drawTownGround(c: CanvasRenderingContext2D, t: Town): void {
   c.beginPath();
   c.arc(t.x, t.y, TOWN_RADIUS, 0, TAU);
   c.fill();
-  drawPaths(c, t);
+  c.strokeStyle = 'rgba(150, 118, 70, 0.5)';
+  c.lineWidth = 18;
+  c.lineCap = 'round';
+  for (const s of t.stations) {
+    c.beginPath();
+    c.moveTo(t.x, t.y);
+    c.lineTo(s.x, s.y);
+    c.stroke();
+  }
   const posts = 28;
   for (let i = 0; i < posts; i++) {
     const a = (i / posts) * TAU;
@@ -177,19 +147,29 @@ const LABEL_LIFT = { spring: 34, shop: 62, stone: 60 } as const;
 
 export function drawStation(c: CanvasRenderingContext2D, s: Station, time: number): void {
   c.save();
-  if (!drawPaintedStation(c, s)) {
-    if (s.kind === 'spring') drawSpring(c, s.x, s.y, time);
-    else if (s.kind === 'shop') drawStall(c, s.x, s.y);
-    else drawStone(c, s.x, s.y, time);
-  }
-  const name = term(STATION_NAME[s.kind]);
-  const ly = s.y - LABEL_LIFT[s.kind];
-  c.font = '700 13px system-ui, sans-serif';
+  if (s.kind === 'spring') drawSpring(c, s.x, s.y, time);
+  else if (s.kind === 'shop') drawStall(c, s.x, s.y);
+  else drawStone(c, s.x, s.y, time);
+  c.restore();
+}
+
+export const LABEL_FONT = '700 13px system-ui, sans-serif';
+
+/** Where a station's name would like to sit; the renderer moves it off characters and other labels. */
+export function stationLabel(c: CanvasRenderingContext2D, s: Station): LabelRequest {
+  const text = term(STATION_NAME[s.kind]);
+  c.font = LABEL_FONT;
+  return { text, x: s.x, y: s.y, lift: LABEL_LIFT[s.kind], width: c.measureText(text).width };
+}
+
+export function drawLabel(c: CanvasRenderingContext2D, l: PlacedLabel): void {
+  c.save();
+  c.font = LABEL_FONT;
   c.textAlign = 'center';
   c.lineWidth = 3;
   c.strokeStyle = PAPER;
-  c.strokeText(name, s.x, ly);
+  c.strokeText(l.text, l.x, l.y);
   c.fillStyle = INK;
-  c.fillText(name, s.x, ly);
+  c.fillText(l.text, l.x, l.y);
   c.restore();
 }
