@@ -1,21 +1,21 @@
 # boundless-atlas (msedge) verification
 
-Run at: 2026-12-21T21:51:03.202Z
+Run at: 2026-12-22T06:17:20.672Z
 Result: 60/60 passed
 
 - PASS zip has index.html at its root
-- PASS zip within CrazyGames limits (<=1500 files, <=250 MB) — 7 files, 0.14 MB
+- PASS zip within CrazyGames limits (<=1500 files, <=250 MB) — 14 files, 0.23 MB
 - PASS SDK runs in local mode
 - PASS title in English — Boundless Atlas / An endless hand-drawn world. Pick a hero, cross the meadow, dunes and highlands, light campfires and d
 - PASS no login, lobby or external links on the title
 - PASS no gameplay start before the player clicks Play
 - PASS Play is the first big button
 - PASS one click starts play
-- PASS initial download before first gameplay start <= 20 MB — 0.14 MB in 7 requests
+- PASS initial download before first gameplay start <= 20 MB — 0.24 MB in 14 requests
 - PASS tutorial shows in play, in English, with a skip button — Move with WASD or the arrow keys
 - PASS tutorial advances to the attack step after walking — Attack with J or left click · keep pressing for a combo
 - PASS Skip tutorial closes the tip
-- PASS HUD in English — Baobo Lv 1 / 110 / 110 / 0 / 25 / 0 / Red Dunes / 6, 0 · seed 909736667 / ♪ / Ⅱ / Red Dunes / WASD move · J / left click
+- PASS HUD in English — Baobo Lv 1 / 110 / 110 / 0 / 25 / 0 / Frostridge Highlands / ♪ / Ⅱ / Frostridge Highlands / WASD move · J / left click a
 - PASS death offers "Revive here (ad)" and "Respawn at campfire"
 - PASS gameplay stop while the revive choice is open
 - PASS game frozen while the revive choice is open
@@ -28,14 +28,14 @@ Result: 60/60 passed
 - PASS revived where the hero fell at full HP — moved 0.0, hp 110/110
 - PASS gameplay start after the revive
 - PASS happytime on a boss kill
-- PASS boss offer shows the gold amount — Watch ad: +140 gold
+- PASS boss offer shows the gold amount — Watch ad: +120 gold
 - PASS boss offer requests a rewarded ad
 - PASS rewarded: SDK reported adStarted
 - PASS rewarded: UI blocked during ad
 - PASS rewarded: game paused during ad
 - PASS rewarded: audio silent during ad — {"contexts":["suspended"],"media":[]}
 - PASS rewarded: UI unblocked after ad
-- PASS boss gold paid again after the ad — 140 -> 280 (+140 offered)
+- PASS boss gold paid again after the ad — 120 -> 240 (+120 offered)
 - PASS second death in a row gets no revive offer
 - PASS campfire respawn requests a midgame ad
 - PASS midgame: SDK reported adStarted
@@ -44,10 +44,10 @@ Result: 60/60 passed
 - PASS midgame: audio silent during ad — {"contexts":["suspended"],"media":[]}
 - PASS midgame: UI unblocked after ad
 - PASS no second midgame within 3 minutes (respawn at campfire again)
-- PASS pause sheet shows atlas progress and daily goals in English — Paused / Atlas: lords 1/3 · campfires 0 / Today's goals / Travel 400 tiles / 123/400 / Rest at 2 campfires / 0/2 / Gain 2 levels / 0/2 / Fin
+- PASS pause sheet shows atlas progress and daily goals in English — Paused / Atlas: lords 1/3 · campfires 0 / Today's goals / Travel 400 tiles / 109/400 / Rest at 2 campfires / 0/2 / Gain 2 levels / 0/2 / Fin
 - PASS gameplay stop while paused
 - PASS quitting saves: Continue is offered on the title
-- PASS after a reload Continue restores the journey (boss stays defeated) — redclaw
+- PASS after a reload Continue restores the journey (boss stays defeated) — mossback
 - PASS tutorial does not come back for a saved journey
 - PASS SDK event order — game loading start > game loading stop > gameplay start > gameplay stop > rewarded ad > gameplay start > happytime > gameplay stop > rewarded ad > gameplay start > gameplay stop > midgame ad > gameplay start > gameplay stop > game loading start > game loading stop > gameplay start
 - PASS exactly two rewarded and one midgame ad
@@ -67,22 +67,22 @@ Result: 60/60 passed
 Blocked external requests: 0
 Page errors: 0
 Console errors: 0
-Initial download before first gameplay start: game files 0.14 MB in 7 requests, SDK 29.4 KB
+Initial download before first gameplay start: game files 0.24 MB in 14 requests, SDK 29.4 KB
 SDK events (desktop run):
   - 0.5s game loading start
-  - 0.6s game loading stop
-  - 1.9s gameplay start
-  - 2.9s gameplay stop
-  - 3.6s rewarded ad
-  - 8.6s gameplay start
-  - 8.9s happytime
-  - 9.2s gameplay stop
-  - 9.2s rewarded ad
-  - 14.2s gameplay start
-  - 17.0s gameplay stop
-  - 17.0s midgame ad
-  - 22.0s gameplay start
-  - 26.5s gameplay stop
-  - 27.0s game loading start
-  - 27.1s game loading stop
-  - 27.3s gameplay start
+  - 0.7s game loading stop
+  - 2.1s gameplay start
+  - 3.7s gameplay stop
+  - 4.6s rewarded ad
+  - 9.6s gameplay start
+  - 9.9s happytime
+  - 10.4s gameplay stop
+  - 10.4s rewarded ad
+  - 15.4s gameplay start
+  - 18.5s gameplay stop
+  - 18.5s midgame ad
+  - 23.5s gameplay start
+  - 28.1s gameplay stop
+  - 28.7s game loading start
+  - 28.8s game loading stop
+  - 29.1s gameplay start

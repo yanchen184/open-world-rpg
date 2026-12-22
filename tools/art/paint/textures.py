@@ -81,12 +81,12 @@ def meadow(seed: int) -> Image.Image:
 def dunes(seed: int) -> Image.Image:
     rng = np.random.default_rng(seed)
     n = fractal(SIZE, SIZE, (200, 80), rng, periodic=True)
-    rgb = _blend(np.broadcast_to(hsl(34, 52, 64), (SIZE, SIZE, 3)).copy(), hsl(28, 50, 54), n * 1.3 - 0.4)
+    rgb = _blend(np.broadcast_to(hsl(34, 52, 64), (SIZE, SIZE, 3)).copy(), hsl(30, 50, 58), n * 0.8 - 0.25)
     yy, xx = np.mgrid[0:SIZE, 0:SIZE]
     warp = fractal(SIZE, SIZE, (128, 64), rng, periodic=True)
     ripple = np.sin((yy * 9 + xx * 2) / SIZE * 2 * np.pi + warp * 9)
-    rgb = _blend(rgb, hsl(26, 46, 46), np.clip(ripple - 0.75, 0, 1) * 1.6)
-    rgb = _blend(rgb, hsl(40, 60, 76), np.clip(-ripple - 0.8, 0, 1) * 1.6)
+    rgb = _blend(rgb, hsl(28, 44, 52), np.clip(ripple - 0.8, 0, 1) * 1.1)
+    rgb = _blend(rgb, hsl(40, 58, 72), np.clip(-ripple - 0.85, 0, 1) * 1.0)
     pebbles = _blots(rng, 16, (2, 4))
     rgb = _blend(rgb, hsl(24, 30, 38), (pebbles > 0.35) * 0.6)
     return _to_image(_paper(rgb, rng, wash=0.06))
