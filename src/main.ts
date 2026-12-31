@@ -294,7 +294,7 @@ async function startGame(save: SaveData | null = null): Promise<void> {
   const url = new URL(location.href);
   url.searchParams.set('seed', seedText);
   history.replaceState(null, '', url);
-  game = new Game(seedFromText(seedText), save ? save.hero : heroSelect.hero);
+  game = new Game(seedFromText(seedText), save ? save.hero : heroSelect.hero, { spawn: true, layout: save?.layout });
   if (save) restore(game, save);
   renderer = new Renderer(canvas, game.seed);
   renderer.snapCamera(game.player.x, game.player.y);

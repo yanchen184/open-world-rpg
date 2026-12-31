@@ -3,7 +3,7 @@ import type { SaveData } from '../src/game/save';
 import { saveOffer } from '../src/game/saveOffer';
 
 const save = (savedAt: number, level = 3): SaveData => ({
-  v: 1, seed: 7, hero: 'baobo', level, xp: 0, gold: 0, potions: 0,
+  v: 1, seed: 7, layout: 2, hero: 'baobo', level, xp: 0, gold: 0, potions: 0,
   equipment: { weapon: null, charm: null },
   bag: [], defeated: [], savedAt,
 });

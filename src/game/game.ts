@@ -1,5 +1,5 @@
 import { angleDiff } from '../core/math';
-import { BIOME_NAME, findSpawn, lairsFor, type Biome, type Lair } from '../world/terrain';
+import { BIOME_NAME, findSpawn, HERO_RADIUS, lairsFor, TOWN_LAYOUT, type Biome, type Lair, type TownLayout } from '../world/terrain';
 import { World } from '../world/world';
 import {
   DEATH_XP_KEEP, ENEMIES, enemyLevelAt, GOLD, HEROES, heroMaxHp, HP_PER_LEVEL, powerAt, REGEN_DELAY, REGEN_RATE,
@@ -18,6 +18,8 @@ import type { Bolt, Enemy, GameEvent, Input, Player, Stats, Trap } from './state
 export interface GameOptions {
   /** Fill the world with monsters as the hero explores. Off for scripted arenas. */
   readonly spawn: boolean;
+  /** Town layout of the save being continued; new journeys use the current one. */
+  readonly layout?: TownLayout;
 }
 
 /** Auto-aim picks the nearest monster within this distance when the player gives no aim. */
@@ -46,7 +48,10 @@ export class Game {
   readonly player: Player;
   readonly spawner: Spawner;
   readonly stats: Stats = { kills: 0, deaths: 0, hitsLanded: 0, hitsTaken: 0, evades: 0, distance: 0, levelUps: 0, damageTaken: 0, blocked: 0 };
+  /** Town centre. */
   readonly origin: { readonly x: number; readonly y: number };
+  /** Where the hero stands at the start: the town centre, or the nearest open spot when the hero cannot walk off it. */
+  readonly start: { readonly x: number; readonly y: number };
   readonly litCampfires = new Set<string>();
   time = 0;
   hitstop = 0;
@@ -73,13 +78,16 @@ export class Game {
   readonly town: Town;
 
   constructor(readonly seed: number, hero: HeroId, readonly options: GameOptions = { spawn: true }) {
-    this.world = new World(seed);
-    this.origin = findSpawn(seed);
-    this.player = createPlayer(hero, HEROES[hero].name, this.origin.x, this.origin.y);
+    const layout = options.layout ?? TOWN_LAYOUT;
+    this.world = new World(seed, layout);
+    this.origin = findSpawn(seed, layout);
+    const { x, y } = this.origin;
+    this.start = this.world.canLeave(x, y, HERO_RADIUS) ? this.origin : this.world.openSpot(x, y, HERO_RADIUS) ?? findSpawn(seed);
+    this.player = createPlayer(hero, HEROES[hero].name, this.start.x, this.start.y);
     this.spawner = new Spawner(seed, this.origin.x, this.origin.y);
     this.biome = this.world.region(this.origin.x, this.origin.y);
     this.lairs = lairsFor(seed);
-    this.town = townFor(seed);
+    this.town = townFor(seed, layout);
     if (options.spawn) this.spawner.update(this.world, this.player.x, this.player.y, 0);
   }
 
@@ -456,8 +464,9 @@ export class Game {
         p.mode = 'free';
         p.modeTime = 0;
         p.comboStep = 0;
-        p.x = p.respawnX;
-        p.y = p.respawnY;
+        const spot = this.world.openSpot(p.respawnX, p.respawnY, p.r) ?? this.start;
+        p.x = spot.x;
+        p.y = spot.y;
         p.hp = p.maxHp;
         p.xp = Math.floor(p.xp * DEATH_XP_KEEP);
         p.iframes = RESPAWN_IFRAMES;

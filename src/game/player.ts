@@ -1,3 +1,4 @@
+import { HERO_RADIUS } from '../world/terrain';
 import { HEROES, heroMaxHp, heroSpeed, type SwingDef } from './defs';
 import type { Input, Player } from './state';
 import type { World } from '../world/world';
@@ -8,7 +9,7 @@ export function createPlayer(hero: Player['hero'], name: string, x: number, y: n
     name,
     x,
     y,
-    r: 11,
+    r: HERO_RADIUS,
     facing: 0,
     mode: 'free',
     hp: heroMaxHp(hero),

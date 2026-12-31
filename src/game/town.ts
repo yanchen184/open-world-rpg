@@ -1,4 +1,4 @@
-import { biomeAt, findSpawn } from '../world/terrain';
+import { biomeAt, findSpawn, TOWN_LAYOUT, type TownLayout } from '../world/terrain';
 
 /** Monsters do not chase or hurt the hero inside this radius of the town centre. */
 export const TOWN_RADIUS = 230;
@@ -48,8 +48,8 @@ function placeStation(kind: StationKind, angle: number, cx: number, cy: number, 
   return { kind, x: Math.round(cx + Math.cos(angle) * 60), y: Math.round(cy + Math.sin(angle) * 60) };
 }
 
-export function townFor(seed: number): Town {
-  const { x, y } = findSpawn(seed);
+export function townFor(seed: number, layout: TownLayout = TOWN_LAYOUT): Town {
+  const { x, y } = findSpawn(seed, layout);
   const stations: Station[] = [];
   for (const [kind, angle] of LAYOUT) stations.push(placeStation(kind, angle, x, y, seed, stations));
   return { x, y, stations };

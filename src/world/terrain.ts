@@ -91,8 +91,8 @@ const PROP_BY_BIOME: Readonly<Record<Exclude<Biome, 'water'>, readonly [PropKind
 export const TOWN_CLEAR = 240;
 
 /** Props for one chunk, deterministic from the seed, with the town square left open. */
-export function chunkProps(cx: number, cy: number, seed: number): Prop[] {
-  const town = findSpawn(seed);
+export function chunkProps(cx: number, cy: number, seed: number, layout: TownLayout = TOWN_LAYOUT): Prop[] {
+  const town = findSpawn(seed, layout);
   return wildProps(cx, cy, seed).filter((p) => Math.hypot(p.x - town.x, p.y - town.y) > TOWN_CLEAR + p.r);
 }
 
@@ -142,25 +142,80 @@ function propsClear(x: number, y: number, seed: number): boolean {
   return true;
 }
 
-const spawnCache = new Map<number, { x: number; y: number }>();
+/** Collision radius of the hero. */
+export const HERO_RADIUS = 11;
+/** How far the hero can walk in each of the four directions from a start or respawn point. */
+export const STEP_OUT = 24;
+/** Distance from the start that must be reachable on foot. */
+const WAY_OUT = 400;
+export const FOUR_WAYS: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-/** Nearest open land point to (0, 0) searched on a spiral: not in water, not boxed in by props. */
-export function findSpawn(seed: number): { x: number; y: number } {
-  const hit = spawnCache.get(seed);
+/** True when a circle of radius r fits at (x, y) and can walk STEP_OUT up, down, left and right. */
+export function canStepOut(x: number, y: number, r: number, fits: (x: number, y: number, r: number) => boolean): boolean {
+  if (!fits(x, y, r)) return false;
+  return FOUR_WAYS.every(([dx, dy]) => {
+    for (let d = CELL; d <= STEP_OUT; d += CELL) if (!fits(x + dx * d, y + dy * d, r)) return false;
+    return true;
+  });
+}
+
+/** True when the centre and four edge points of a circle are on land cells. */
+export function circleOnLandCells(x: number, y: number, r: number, isLand: (x: number, y: number) => boolean): boolean {
+  return isLand(x, y) && isLand(x + r, y) && isLand(x - r, y) && isLand(x, y + r) && isLand(x, y - r);
+}
+
+const cellCentre = (v: number): number => Math.floor(v / CELL) * CELL + CELL / 2;
+
+/** The same land grid the World walks on, read straight from the seed. */
+const landCell = (x: number, y: number, seed: number): boolean => biomeAt(cellCentre(x), cellCentre(y), seed) !== 'water';
+
+/** True when land the hero can walk on leads from (x, y) out of the town, so a start or respawn point is not a small island. */
+export function leadsOut(x: number, y: number, fits: (x: number, y: number, r: number) => boolean): boolean {
+  const step = CELL * 2;
+  const seen = new Set<string>(['0,0']);
+  const open: (readonly [number, number])[] = [[0, 0]];
+  for (let at = open.pop(); at; at = open.pop()) {
+    if (Math.hypot(at[0], at[1]) * step > WAY_OUT) return true;
+    for (const [dx, dy] of FOUR_WAYS) {
+      const i = at[0] + dx;
+      const j = at[1] + dy;
+      const key = `${i},${j}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (fits(x + i * step, y + j * step, HERO_RADIUS) && fits(x + (i - dx / 2) * step, y + (j - dy / 2) * step, HERO_RADIUS)) open.push([i, j]);
+    }
+  }
+  return false;
+}
+
+/**
+ * Rule that picks the town centre from the seed. Saves hold the layout they were made with, so their town stays put.
+ * 1: land to the left and right. 2: also room to walk in all four directions and a way out of the town.
+ */
+export type TownLayout = 1 | 2;
+export const TOWN_LAYOUT: TownLayout = 2;
+
+const spawnCache: Readonly<Record<TownLayout, Map<number, { x: number; y: number }>>> = { 1: new Map(), 2: new Map() };
+
+/** Town centre: the nearest point to (0, 0) on a spiral that is on land, not boxed in by props, and meets the layout's rule. */
+export function findSpawn(seed: number, layout: TownLayout = TOWN_LAYOUT): { x: number; y: number } {
+  const hit = spawnCache[layout].get(seed);
   if (hit) return hit;
-  const found = searchSpawn(seed);
-  spawnCache.set(seed, found);
+  const found = searchSpawn(seed, layout);
+  spawnCache[layout].set(seed, found);
   return found;
 }
 
-function searchSpawn(seed: number): { x: number; y: number } {
+function searchSpawn(seed: number, layout: TownLayout): { x: number; y: number } {
+  const fits = (px: number, py: number, r: number): boolean => circleOnLandCells(px, py, r, (lx, ly) => landCell(lx, ly, seed));
+  const walkable = (x: number, y: number): boolean => layout === 1 || (canStepOut(x, y, HERO_RADIUS, fits) && leadsOut(x, y, fits));
   for (let ring = 0; ring < 200; ring++) {
     const steps = Math.max(1, ring * 8);
     for (let i = 0; i < steps; i++) {
       const a = (i / steps) * Math.PI * 2;
       const x = Math.round(Math.cos(a) * ring * 40);
       const y = Math.round(Math.sin(a) * ring * 40);
-      if (biomeAt(x, y, seed) !== 'water' && biomeAt(x + 60, y, seed) !== 'water' && biomeAt(x - 60, y, seed) !== 'water' && propsClear(x, y, seed)) return { x, y };
+      if (biomeAt(x, y, seed) !== 'water' && biomeAt(x + 60, y, seed) !== 'water' && biomeAt(x - 60, y, seed) !== 'water' && propsClear(x, y, seed) && walkable(x, y)) return { x, y };
     }
   }
   return { x: 0, y: 0 };
