@@ -1,4 +1,4 @@
-import { biomeAt, CELL, CHUNK_CELLS, CHUNK_SIZE, chunkProps, regionAt, type Biome, type LandBiome, type Prop } from './terrain';
+import { biomeAt, canStepOut, CELL, CHUNK_CELLS, CHUNK_SIZE, chunkProps, circleOnLandCells, FOUR_WAYS, leadsOut, regionAt, STEP_OUT, TOWN_LAYOUT, type Biome, type LandBiome, type Prop, type TownLayout } from './terrain';
 
 export interface Chunk {
   readonly cx: number;
@@ -13,7 +13,7 @@ export interface Chunk {
 export const chunkKey = (cx: number, cy: number): string => `${cx},${cy}`;
 export const chunkOf = (v: number): number => Math.floor(v / CHUNK_SIZE);
 
-export function buildChunk(cx: number, cy: number, seed: number): Chunk {
+export function buildChunk(cx: number, cy: number, seed: number, layout: TownLayout = TOWN_LAYOUT): Chunk {
   const walk = new Uint8Array(CHUNK_CELLS * CHUNK_CELLS);
   const counts: Record<Biome, number> = { water: 0, meadow: 0, dunes: 0, frost: 0 };
   for (let j = 0; j < CHUNK_CELLS; j++) {
@@ -25,22 +25,23 @@ export function buildChunk(cx: number, cy: number, seed: number): Chunk {
   }
   const land: Biome[] = ['meadow', 'dunes', 'frost'];
   const mainBiome = land.reduce((best, b) => (counts[b] > counts[best] ? b : best), 'meadow' as Biome);
-  return { cx, cy, walk, props: chunkProps(cx, cy, seed), mainBiome };
+  return { cx, cy, walk, props: chunkProps(cx, cy, seed, layout), mainBiome };
 }
 
 const KEEP_RADIUS = 3;
+const OPEN_SPOT_RANGE = 240;
 
 /** Lazily generated, cached chunks around the hero. Generation is pure, so evicting and rebuilding gives the same land. */
 export class World {
   private readonly chunks = new Map<string, Chunk>();
 
-  constructor(readonly seed: number) {}
+  constructor(readonly seed: number, readonly layout: TownLayout = TOWN_LAYOUT) {}
 
   chunk(cx: number, cy: number): Chunk {
     const key = chunkKey(cx, cy);
     let c = this.chunks.get(key);
     if (!c) {
-      c = buildChunk(cx, cy, this.seed);
+      c = buildChunk(cx, cy, this.seed, this.layout);
       this.chunks.set(key, c);
     }
     return c;
@@ -97,7 +98,33 @@ export class World {
 
   /** True when a circle at (x, y) touches only land (checked at its centre and four edge points). */
   circleOnLand(x: number, y: number, r: number): boolean {
-    return this.isLand(x, y) && this.isLand(x + r, y) && this.isLand(x - r, y) && this.isLand(x, y + r) && this.isLand(x, y - r);
+    return circleOnLandCells(x, y, r, (lx, ly) => this.isLand(lx, ly));
+  }
+
+  /** True when a circle at (x, y) can walk STEP_OUT in at least one of the four directions. */
+  canLeave(x: number, y: number, r: number): boolean {
+    return FOUR_WAYS.some(([dx, dy]) => {
+      let at = { x, y };
+      for (let d = 0; d < STEP_OUT; d += 2) at = this.move(at.x, at.y, dx * 2, dy * 2, r);
+      return Math.hypot(at.x - x, at.y - y) > STEP_OUT - 1;
+    });
+  }
+
+  /** (x, y) itself when a circle can stand and walk off there, otherwise the nearest place where it can; null when there is none in range. */
+  openSpot(x: number, y: number, r: number): { x: number; y: number } | null {
+    const fits = (px: number, py: number, pr: number): boolean => this.circleOnLand(px, py, pr)
+      && this.propsNear(px, py, pr + 16).every((p) => p.r === 0 || Math.hypot(p.x - px, p.y - py) >= p.r + pr);
+    if (canStepOut(x, y, r, fits)) return { x, y };
+    for (let ring = CELL; ring <= OPEN_SPOT_RANGE; ring += CELL) {
+      const steps = Math.ceil((Math.PI * 2 * ring) / CELL);
+      for (let i = 0; i < steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const px = x + Math.cos(a) * ring;
+        const py = y + Math.sin(a) * ring;
+        if (canStepOut(px, py, r, fits) && leadsOut(px, py, fits)) return { x: px, y: py };
+      }
+    }
+    return null;
   }
 
   /**

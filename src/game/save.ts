@@ -3,6 +3,7 @@ import { BOSS_KINDS } from './boss';
 import type { Game } from './game';
 import { isItemId, ITEMS, POTION, type Equipment, type ItemId } from './items';
 import type { BossKind } from './defs';
+import type { TownLayout } from '../world/terrain';
 
 export const SAVE_VERSION = 1;
 const MAX_LEVEL = 99;
@@ -11,6 +12,8 @@ const MAX_GOLD = 999_999;
 export interface SaveData {
   readonly v: number;
   readonly seed: number;
+  /** Town layout the journey started with; saves written without it are layout 1. */
+  readonly layout: TownLayout;
   readonly hero: HeroId;
   readonly level: number;
   readonly xp: number;
@@ -27,6 +30,7 @@ export function snapshot(g: Game, now: number): SaveData {
   return {
     v: SAVE_VERSION,
     seed: g.seed,
+    layout: g.world.layout,
     hero: p.hero,
     level: p.level,
     xp: p.xp,
@@ -39,7 +43,7 @@ export function snapshot(g: Game, now: number): SaveData {
   };
 }
 
-/** Puts a saved hero back into a freshly built game of the same seed and hero; the hero stands at the town centre. */
+/** Puts a saved hero back into a freshly built game of the same seed, layout and hero; the hero stays at the game's start. */
 export function restore(g: Game, s: SaveData): void {
   const p = g.player;
   p.level = s.level;
@@ -68,6 +72,8 @@ export function parseSave(raw: unknown): SaveData | null {
   const potions = int(r.potions, 0, POTION.max);
   const savedAt = int(r.savedAt, 0, Number.MAX_SAFE_INTEGER);
   if (seed === null || level === null || xp === null || gold === null || potions === null || savedAt === null) return null;
+  const layout = r.layout ?? 1;
+  if (layout !== 1 && layout !== 2) return null;
   if (typeof r.hero !== 'string' || !(r.hero in HEROES)) return null;
   if (!Array.isArray(r.bag) || r.bag.length > 32 || !r.bag.every(isItemId)) return null;
   const bag = [...new Set(r.bag as ItemId[])];
@@ -82,7 +88,7 @@ export function parseSave(raw: unknown): SaveData | null {
   const charm = slot(eq.charm, 'charm');
   if (weapon === undefined || charm === undefined) return null;
   return {
-    v: SAVE_VERSION, seed, hero: r.hero as HeroId, level, xp, gold, potions,
+    v: SAVE_VERSION, seed, layout, hero: r.hero as HeroId, level, xp, gold, potions,
     equipment: { weapon, charm }, bag, defeated: [...new Set(r.defeated as BossKind[])], savedAt,
   };
 }
